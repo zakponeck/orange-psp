@@ -1,0 +1,36 @@
+name: Compilar Orange PSP
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Restaurar llave de firma
+        env:
+          ORANGE_PSP_KEYSTORE_BASE64: ${{ secrets.ORANGE_PSP_KEYSTORE_BASE64 }}
+        run: echo "$ORANGE_PSP_KEYSTORE_BASE64" | base64 -d > /tmp/orange-psp.p12
+      - name: Compilar APK firmado
+        env:
+          ORANGE_PSP_KEYSTORE_PASSWORD: ${{ secrets.ORANGE_PSP_KEYSTORE_PASSWORD }}
+        run: |
+          ./gradlew :android:assembleNormalRelease --stacktrace \
+            -PRELEASE_STORE_FILE=/tmp/orange-psp.p12 \
+            -PRELEASE_STORE_PASSWORD="$ORANGE_PSP_KEYSTORE_PASSWORD" \
+            -PRELEASE_KEY_ALIAS=orange-psp \
+            -PRELEASE_KEY_PASSWORD="$ORANGE_PSP_KEYSTORE_PASSWORD" \
+            -PANDROID_VERSION_CODE=10000 -PANDROID_VERSION_NAME=1.0.0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: orange-psp-apk
+          path: android/build/outputs/apk/normal/release/*.apk
