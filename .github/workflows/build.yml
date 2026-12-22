@@ -2,7 +2,10 @@ name: Compilar Orange PSP
 on:
   push:
     branches: [main, master]
+    tags: ['v*']
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -34,3 +37,8 @@ jobs:
         with:
           name: orange-psp-apk
           path: android/build/outputs/apk/normal/release/*.apk
+      - name: Adjuntar APK a la Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.ref_name }}" android/build/outputs/apk/normal/release/*.apk --clobber
