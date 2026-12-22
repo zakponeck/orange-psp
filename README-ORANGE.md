@@ -14,10 +14,23 @@ Rydgård y contribuidores, software libre bajo **GPL-2.0 o posterior**
   sala y ves tu IP para compartirla; en Ajustes → Red activas WLAN/
   adhoc y el invitado escribe la IP del anfitrión. Internet con VPN
   (Tailscale) o reenvío de puertos; puede fallar con CGNAT.
-- **Orange PSP Extras** (segundo icono): biblioteca rápida, código/IP
-  multijugador, respaldo ZIP de partidas/estados/cheats, Sender WiFi
-  con PIN para enviar el respaldo a otro teléfono/PC, guía de
-  cheats/estados y créditos.
+- **Orange PSP Extras** (segundo icono): biblioteca rápida, sala
+  multijugador con invitación completa (código + IP + pasos, unirse por
+  IP), respaldo ZIP de partidas/estados/cheats/texturas, Sender WiFi
+  con PIN, guía de cheats/estados y créditos.
+- **Texturas HD** (Extras): lista packs por juego, importa ZIP
+  (con carpeta `<ID>/textures.ini` o textures.ini suelto pidiendo el ID)
+  y activa/desactiva por juego escribiendo su config de PPSSPP
+  (`PSP/SYSTEM/<ID>_ppsspp.ini`).
+- **Parches de traducción** (Extras): aplica parches IPS sobre una copia
+  de tu juego (original intacto) y gestiona xdelta/PPF/BPS/UPS con guía
+  (esos no se aplican dentro de la app todavía; PPSSPP tampoco en vivo).
+- **Perfil y logros locales** (Extras): nivel/XP y logros derivados de
+  tus archivos y acciones; RetroAchievements va aparte en Ajustes.
+- **Sincronización** (Extras): versiones de respaldo con fecha en el
+  teléfono, restaurar desde ZIP y subir/bajar el respaldo por WebDAV
+  (Nextcloud/ownCloud/Koofr…; manual, sin sync en segundo plano; la
+  clave WebDAV no se guarda).
 - Arquitecturas: arm64-v8a, armeabi-v7a y x86_64 en un solo APK.
 
 ## Compilar en GitHub Actions
