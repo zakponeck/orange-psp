@@ -2026,7 +2026,16 @@ public class PpssppActivity extends AppCompatActivity implements SensorEventList
 
 	public boolean processCommand(String command, String params) {
 		SurfaceView surfView = mSurfaceView;
-		if (command.equals("launchBrowser")) {
+		if (command.equals("launchBrowser") && params.equals("orangepsp://extras")) {
+			// Orange PSP: Extras es una pantalla interna, no otra app.
+			try {
+				startActivity(new Intent(this, OrangeExtrasActivity.class));
+				return true;
+			} catch (Exception e) {
+				Log.e(TAG, e.toString());
+				return false;
+			}
+		} else if (command.equals("launchBrowser")) {
 			// Special case for twitter
 			if (params.startsWith("https://twitter.com/#!/")) {
 				try {

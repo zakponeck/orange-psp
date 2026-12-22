@@ -103,14 +103,11 @@
             </intent-filter>
         </activity>
         <meta-data android:name="isGame" android:value="true" />
+        <!-- Orange Extras vive dentro de la app: un solo icono, se abre
+             desde el menu principal (boton Orange Extras). Sin LAUNCHER. -->
         <activity android:name=".OrangeExtrasActivity"
-            android:label="Orange PSP Extras"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:label="Orange Extras"
+            android:exported="false" />
         <activity
             android:name=".ShortcutActivity"
             android:label="@string/shortcut_name"

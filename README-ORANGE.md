@@ -10,11 +10,11 @@ Rydgård y contribuidores, software libre bajo **GPL-2.0 o posterior**
 - Biblioteca con carátulas, recientes y favoritos (PPSSPP).
 - Controles táctiles movibles/redimensionables y mando Bluetooth/USB.
 - Estados guardados (varios espacios), cheats CWCheat, texturas HD.
-- Multijugador adhoc WiFi: en **Orange PSP Extras** generas código de
+- Multijugador adhoc WiFi: en **Orange Extras** generas código de
   sala y ves tu IP para compartirla; en Ajustes → Red activas WLAN/
   adhoc y el invitado escribe la IP del anfitrión. Internet con VPN
   (Tailscale) o reenvío de puertos; puede fallar con CGNAT.
-- **Orange PSP Extras** (segundo icono): biblioteca rápida, sala
+- **Orange Extras** (botón en el menú principal, una sola app/icono): biblioteca rápida, sala
   multijugador con invitación completa (código + IP + pasos, unirse por
   IP), respaldo ZIP de partidas/estados/cheats/texturas, Sender WiFi
   con PIN, guía de cheats/estados y créditos.

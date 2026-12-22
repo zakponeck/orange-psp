@@ -408,6 +408,10 @@ void MainScreen::CreateMainButtons(UI::LinearLayout *parent, bool portrait) {
 			parent->Add(new Choice(ImageID("I_FOLDER_OPEN"), new LinearLayoutParams()))->OnClick.Handle(this, &MainScreen::OnLoadFile);
 		}
 		parent->Add(new Choice(ImageID("I_GEAR"), new LinearLayoutParams()))->OnClick.Handle(this, &MainScreen::OnGameSettings);
+		// Orange PSP: Extras dentro de la app (un solo icono).
+		parent->Add(new Choice("Extras", new LinearLayoutParams()))->OnClick.Add([](UI::EventParams &) {
+			System_LaunchUrl(LaunchUrlType::BROWSER_URL, "orangepsp://extras");
+		});
 		parent->Add(new Choice(ImageID("I_INFO"), new LinearLayoutParams()))->OnClick.Handle(this, &MainScreen::OnCredits);
 		if (showGold) {
 			Choice *gold = parent->Add(new Choice(ImageID("I_ICON_GOLD"), new LinearLayoutParams()));
@@ -431,6 +435,10 @@ void MainScreen::CreateMainButtons(UI::LinearLayout *parent, bool portrait) {
 			mainButtons->Add(new Choice(mm->T("Load", "Load...")))->OnClick.Handle(this, &MainScreen::OnLoadFile);
 		}
 		mainButtons->Add(new Choice(mm->T("Game Settings", "Settings")))->OnClick.Handle(this, &MainScreen::OnGameSettings);
+		// Orange PSP: Extras dentro de la app (un solo icono).
+		mainButtons->Add(new Choice("Orange Extras"))->OnClick.Add([](UI::EventParams &) {
+			System_LaunchUrl(LaunchUrlType::BROWSER_URL, "orangepsp://extras");
+		});
 		mainButtons->Add(new Choice(mm->T("About PPSSPP")))->OnClick.Handle(this, &MainScreen::OnCredits);
 		mainButtons->Add(new Choice(mm->T("www.ppsspp.org")))->OnClick.Handle(this, &MainScreen::OnPPSSPPOrg);
 
