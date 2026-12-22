@@ -409,7 +409,7 @@ void MainScreen::CreateMainButtons(UI::LinearLayout *parent, bool portrait) {
 		}
 		parent->Add(new Choice(ImageID("I_GEAR"), new LinearLayoutParams()))->OnClick.Handle(this, &MainScreen::OnGameSettings);
 		// Orange PSP: Extras dentro de la app (un solo icono).
-		parent->Add(new Choice("Extras", new LinearLayoutParams()))->OnClick.Add([](UI::EventParams &) {
+		parent->Add(new Choice("Orange Extras", new LinearLayoutParams()))->OnClick.Add([](UI::EventParams &) {
 			System_LaunchUrl(LaunchUrlType::BROWSER_URL, "orangepsp://extras");
 		});
 		parent->Add(new Choice(ImageID("I_INFO"), new LinearLayoutParams()))->OnClick.Handle(this, &MainScreen::OnCredits);

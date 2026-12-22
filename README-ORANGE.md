@@ -7,6 +7,11 @@ Rydgård y contribuidores, software libre bajo **GPL-2.0 o posterior**
 **No incluye juegos ni BIOS**: usa tus propias copias (ISO/CSO/CHD/PBP).
 
 ## Qué trae
+- **v1.3.1 (pulido)**: Extras con insets reales (barra de estado y
+  navegación, gestos o 3 botones), rotación sin recrear la pantalla,
+  tamaños en dp, textos completos, biblioteca más rápida sin
+  duplicados ni doble escaneo, ripple naranja y créditos/versión en
+  la portada de Extras.
 - Biblioteca con carátulas, recientes y favoritos (PPSSPP).
 - Controles táctiles movibles/redimensionables y mando Bluetooth/USB.
 - Estados guardados (varios espacios), cheats CWCheat, texturas HD.

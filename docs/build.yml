@@ -12,8 +12,8 @@ concurrency:
   group: orange-psp-${{ github.ref }}
   cancel-in-progress: false
 env:
-  VERSION_NAME: "1.2.0"
-  VERSION_CODE: "12000"
+  VERSION_NAME: "1.3.1"
+  VERSION_CODE: "13100"
 jobs:
   build:
     name: APK firmado (arm64-v8a, armeabi-v7a, x86_64)
@@ -75,7 +75,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > /tmp/notas.md <<'EOF'
-          Orange PSP v1.2.0, creado por zakponeck (vargvikernes05@gmail.com).
+          Orange PSP v1.3.1, creado por zakponeck (vargvikernes05@gmail.com).
 
           Emulador PSP para Android basado en PPSSPP de Henrik Rydgård y
           contribuidores, software libre GPL-2.0 o posterior. Código fuente
@@ -85,13 +85,14 @@ jobs:
           - Biblioteca con carátulas, recientes y favoritos.
           - Controles táctiles movibles/redimensionables y mando Bluetooth/USB.
           - Estados guardados, cheats CWCheat y texturas HD.
-          - Orange PSP Extras (segundo icono): biblioteca rápida, multijugador
-            WiFi adhoc con sala e invitación completa, respaldo ZIP y Sender
-            WiFi con PIN.
-          - Nuevo en v1.2.0: gestión de texturas HD (importar ZIP y activar
-            por juego), parches de traducción (aplicar IPS a una copia y
-            gestionar xdelta/PPF/BPS con guía), perfil y logros locales,
-            sincronización WebDAV con versiones de respaldo y restauración.
+          - Orange Extras dentro de la app (un solo icono, botón en el menú
+            principal): biblioteca rápida, multijugador WiFi adhoc con sala e
+            invitación completa, texturas HD, parches IPS, perfil/logros,
+            respaldo ZIP, sincronización WebDAV y Sender WiFi con PIN.
+          - Pulido v1.3.1: Extras respeta insets (estado/navegación) y la
+            rotación sin recrearse, tamaños en dp para cualquier pantalla,
+            textos completos sin cortar, biblioteca más rápida sin
+            duplicados, diálogos seguros al salir y créditos/versión visibles.
           - Un solo APK para arm64-v8a, armeabi-v7a y x86_64, firmado con la
             llave propia de Orange PSP (instala encima de versiones futuras
             con la misma firma).

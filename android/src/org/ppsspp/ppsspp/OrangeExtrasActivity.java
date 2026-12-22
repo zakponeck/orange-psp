@@ -14,7 +14,9 @@ import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -48,14 +50,17 @@ import java.net.Socket;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.Enumeration;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.Random;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -74,13 +79,38 @@ public class OrangeExtrasActivity extends Activity {
     private String roomCode = "";
     private File pendingTextureZip;
     private File pendingPatch;
+    private String cachedIp = "";
+
+    // Píxeles independientes de densidad: la pantalla se ve igual de
+    // grande en cualquier teléfono (antes todo iba en px crudos).
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+    // No mostrar diálogos ni tocar la UI si ya saliste de Extras
+    // (los hilos de biblioteca/respaldo terminan cuando terminan).
+    private void ui(Runnable r) {
+        runOnUiThread(() -> { if (!isFinishing() && !isDestroyed()) r.run(); });
+    }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setSmoothScrollingEnabled(true);
+        scroll.setVerticalScrollBarEnabled(false);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(44, 44, 44, 56);
+        root.setPadding(dp(18), dp(18), dp(18), dp(28));
+        // Insets reales: nada queda bajo la barra de estado ni bajo la
+        // barra de navegación (gestos o 3 botones), en vertical u
+        // horizontal. La rotación no recrea la pantalla (manifest).
+        scroll.setOnApplyWindowInsetsListener((v, insets) -> {
+            root.setPadding(dp(18) + insets.getSystemWindowInsetLeft(),
+                dp(18) + insets.getSystemWindowInsetTop(),
+                dp(18) + insets.getSystemWindowInsetRight(),
+                dp(28) + insets.getSystemWindowInsetBottom());
+            return insets;
+        });
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
             new int[]{Color.rgb(24,10,2), Color.rgb(43,18,3), Color.rgb(18,8,3), Color.rgb(64,26,4)});
         root.setBackground(bg);
@@ -89,10 +119,10 @@ public class OrangeExtrasActivity extends Activity {
         // Portada premium propia (nada de menús del sistema).
         LinearLayout hero = new LinearLayout(this);
         hero.setOrientation(LinearLayout.VERTICAL);
-        hero.setPadding(48, 44, 48, 44);
+        hero.setPadding(dp(20), dp(18), dp(20), dp(18));
         GradientDrawable heroBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
             new int[]{Color.rgb(154,52,18), Color.rgb(234,88,12), Color.rgb(249,115,22), Color.rgb(251,146,60)});
-        heroBg.setCornerRadius(44f);
+        heroBg.setCornerRadius(dp(20));
         heroBg.setStroke(3, Color.rgb(254,215,170));
         hero.setBackground(heroBg);
         hero.setElevation(16f);
@@ -101,7 +131,8 @@ public class OrangeExtrasActivity extends Activity {
         hero.addView(title);
         TextView sub = text("Extras · texturas HD · parches · logros · sync · multijugador", 15, Color.rgb(255,237,213));
         hero.addView(sub);
-        hero.addView(text("Emulador PPSSPP (GPL) de Henrik Rydgård y contribuidores. Sin juegos ni BIOS.", 13, Color.rgb(255,237,213)));
+        hero.addView(text("Emulador PPSSPP (GPL-2.0 o posterior) de Henrik Rydgård y contribuidores. Sin juegos ni BIOS.", 13, Color.rgb(255,237,213)));
+        hero.addView(text("Orange PSP v1.3.1 · creado por zakponeck (vargvikernes05@gmail.com)", 13, Color.WHITE));
         root.addView(hero);
 
         root.addView(section("JUEGA"));
@@ -134,31 +165,37 @@ public class OrangeExtrasActivity extends Activity {
         TextView t = text(s, 13, Color.rgb(251, 146, 60));
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setLetterSpacing(0.18f);
-        t.setPadding(8, 34, 0, 2);
+        t.setPadding(dp(4), dp(18), 0, dp(2));
         return t;
     }
     private TextView text(String s, int sp, int color) {
         TextView t = new TextView(this);
         t.setText(s); t.setTextSize(sp); t.setTextColor(color);
-        t.setPadding(0, 10, 0, 10);
+        t.setSingleLine(false); // textos completos, nunca cortados con …
+        t.setPadding(0, dp(4), 0, dp(4));
         return t;
     }
     private Button button(String s, View.OnClickListener l) {
         Button btn = new Button(this);
         btn.setText(s); btn.setTextSize(17); btn.setAllCaps(false);
         btn.setTextColor(Color.rgb(255,247,237)); btn.setGravity(Gravity.CENTER_VERTICAL);
-        btn.setPadding(44, 28, 44, 28); btn.setElevation(10f);
+        btn.setSingleLine(false); btn.setEllipsize(null);
+        btn.setLineSpacing(0f, 1.05f);
+        btn.setPadding(dp(18), dp(12), dp(18), dp(12)); btn.setElevation(dp(4));
         GradientDrawable card = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
             new int[]{Color.rgb(67,20,7), Color.rgb(124,45,18), Color.rgb(194,65,12)});
-        card.setCornerRadius(36f); card.setStroke(2, Color.rgb(253,186,116));
-        btn.setBackground(card);
-        btn.setMinHeight(136); btn.setOnClickListener(l);
+        card.setCornerRadius(dp(16)); card.setStroke(2, Color.rgb(253,186,116));
+        // Ripple naranja al tocar: respuesta inmediata, diseño propio.
+        btn.setBackground(new RippleDrawable(
+            ColorStateList.valueOf(Color.argb(90, 255, 180, 100)), card, null));
+        btn.setMinHeight(dp(58)); btn.setOnClickListener(l);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 9, 0, 9); btn.setLayoutParams(lp);
+        lp.setMargins(0, dp(5), 0, dp(5)); btn.setLayoutParams(lp);
         return btn;
     }
     private void info(String title, String msg) {
+        if (isFinishing() || isDestroyed()) return;
         new AlertDialog.Builder(this).setTitle(title).setMessage(msg)
             .setPositiveButton("OK", null).show();
     }
@@ -209,13 +246,18 @@ public class OrangeExtrasActivity extends Activity {
         if (bytes < 1073741824L) return String.format(Locale.US, "%.1f MB", bytes / 1048576.0);
         return String.format(Locale.US, "%.2f GB", bytes / 1073741824.0);
     }
-    private long[] dirStats(File dir) { // [archivos, bytes]
+    private long[] dirStats(File dir) { // [archivos, bytes], iterativo
         long[] r = {0, 0};
-        File[] files = dir == null ? null : dir.listFiles();
-        if (files == null) return r;
-        for (File f : files) {
-            if (f.isDirectory()) { long[] s = dirStats(f); r[0] += s[0]; r[1] += s[1]; }
-            else { r[0]++; r[1] += f.length(); }
+        if (dir == null) return r;
+        ArrayDeque<File> stack = new ArrayDeque<>();
+        stack.push(dir);
+        while (!stack.isEmpty()) {
+            File[] files = stack.pop().listFiles();
+            if (files == null) continue;
+            for (File f : files) {
+                if (f.isDirectory()) stack.push(f);
+                else { r[0]++; r[1] += f.length(); }
+            }
         }
         return r;
     }
@@ -243,12 +285,15 @@ public class OrangeExtrasActivity extends Activity {
         status.setText("Buscando juegos…");
         new Thread(() -> {
             List<File> games = new ArrayList<>();
+            Set<String> seen = new HashSet<>();
             File ext = Environment.getExternalStorageDirectory();
-            String[] dirs = {"PSP/ISO", "PSP/GAME", "ISO", "Download", "Downloads", "Games", "PSP"};
-            for (String d : dirs) scan(new File(ext, d), games, 2);
+            // Sin escanear "PSP" entero: ya cubren PSP/ISO y PSP/GAME,
+            // así cada juego se revisa una sola vez (más rápido).
+            String[] dirs = {"PSP/ISO", "PSP/GAME", "ISO", "Download", "Downloads", "Games"};
+            for (String d : dirs) scan(new File(ext, d), games, seen, 2);
             Collections.sort(games, (a, b2) -> a.getName().compareToIgnoreCase(b2.getName()));
             prefs().edit().putInt("last_library_count", games.size()).apply();
-            runOnUiThread(() -> {
+            ui(() -> {
                 if (games.isEmpty()) {
                     status.setText("");
                     info("Biblioteca", "No encontré juegos en PSP/ISO, ISO, Download o Games.\n\n"
@@ -265,16 +310,19 @@ public class OrangeExtrasActivity extends Activity {
             });
         }).start();
     }
-    private void scan(File dir, List<File> out, int depth) {
+    private void scan(File dir, List<File> out, Set<String> seen, int depth) {
         if (dir == null || depth < 0) return;
         File[] files = dir.listFiles();
         if (files == null) return;
         for (File f : files) {
-            if (f.isDirectory()) scan(f, out, depth - 1);
+            if (f.isDirectory()) scan(f, out, seen, depth - 1);
             else {
                 String n = f.getName().toLowerCase(Locale.US);
-                if (n.endsWith(".iso") || n.endsWith(".cso") || n.endsWith(".chd") || n.endsWith(".pbp"))
-                    if (!out.contains(f)) out.add(f);
+                if (n.endsWith(".iso") || n.endsWith(".cso") || n.endsWith(".chd") || n.endsWith(".pbp")) {
+                    // Dedupe por ruta canónica en O(1), no contains() O(n).
+                    try { if (seen.add(f.getCanonicalPath())) out.add(f); }
+                    catch (IOException e) { if (seen.add(f.getAbsolutePath())) out.add(f); }
+                }
             }
         }
     }
@@ -353,13 +401,17 @@ public class OrangeExtrasActivity extends Activity {
             }).setNegativeButton("Cancelar", null).show();
     }
     private String localIp() {
+        if (!cachedIp.isEmpty()) return cachedIp;
         try {
             Enumeration<NetworkInterface> ifs = NetworkInterface.getNetworkInterfaces();
             while (ifs.hasMoreElements()) {
                 Enumeration<InetAddress> addrs = ifs.nextElement().getInetAddresses();
                 while (addrs.hasMoreElements()) {
                     InetAddress a = addrs.nextElement();
-                    if (!a.isLoopbackAddress() && a instanceof Inet4Address) return a.getHostAddress();
+                    if (!a.isLoopbackAddress() && a instanceof Inet4Address) {
+                        cachedIp = a.getHostAddress();
+                        return cachedIp;
+                    }
                 }
             }
         } catch (Exception ignored) {}
@@ -457,7 +509,7 @@ public class OrangeExtrasActivity extends Activity {
                     + (hasIni ? "" : " · ⚠ sin textures.ini")
                     + " · " + (en == null ? "activado (defecto)" : en ? "✅ activado" : "⛔ desactivado"));
             }
-            runOnUiThread(() -> {
+            ui(() -> {
                 status.setText(ids.size() + " pack(s) de texturas HD");
                 AlertDialog.Builder b = new AlertDialog.Builder(this)
                     .setTitle("🖼 Texturas HD por juego")
@@ -518,7 +570,7 @@ public class OrangeExtrasActivity extends Activity {
                 }
                 if (rootIni) {
                     pendingTextureZip = tmp;
-                    runOnUiThread(() -> {
+                    ui(() -> {
                         status.setText("");
                         EditText e = input("ID del juego, ej. ULUS12345", "", false);
                         new AlertDialog.Builder(this).setTitle("🖼 ¿Para qué juego es?")
@@ -535,12 +587,12 @@ public class OrangeExtrasActivity extends Activity {
                         && names.contains(top + "/textures.ini")) {
                     extractTextureZip(tmp, null); // ya trae carpeta <ID>/textures.ini
                 } else {
-                    runOnUiThread(() -> { status.setText(""); info("Texturas",
+                    ui(() -> { status.setText(""); info("Texturas",
                         "Ese ZIP no parece un pack HD: no encontré textures.ini ni en la raíz ni "
                         + "dentro de una carpeta <ID-del-juego>. No instalé nada."); });
                 }
             } catch (Exception e) {
-                runOnUiThread(() -> { status.setText(""); info("Texturas", "No se pudo importar: " + e.getMessage()); });
+                ui(() -> { status.setText(""); info("Texturas", "No se pudo importar: " + e.getMessage()); });
             }
         }).start();
     }
@@ -552,13 +604,13 @@ public class OrangeExtrasActivity extends Activity {
                 if (gameIdOrNull != null) destRoot = new File(destRoot, gameIdOrNull);
                 int count = unzipSafe(zip, destRoot);
                 incCounter("texture_packs_imported");
-                runOnUiThread(() -> {
+                ui(() -> {
                     status.setText("Pack instalado: " + count + " archivos");
                     toast("Texturas instaladas. Actívalas por juego si hace falta y reinicia el juego.");
                     textures();
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> { status.setText(""); info("Texturas", "Falló la instalación: " + e.getMessage()); });
+                ui(() -> { status.setText(""); info("Texturas", "Falló la instalación: " + e.getMessage()); });
             }
         }).start();
     }
@@ -652,9 +704,9 @@ public class OrangeExtrasActivity extends Activity {
             try {
                 String name = displayName(uri).replaceAll("[^A-Za-z0-9._-]", "_");
                 File dest = copyUriTo(uri, new File(patchesDir(), name));
-                runOnUiThread(() -> { status.setText("Parche guardado: " + dest.getName()); patches(); });
+                ui(() -> { status.setText("Parche guardado: " + dest.getName()); patches(); });
             } catch (Exception e) {
-                runOnUiThread(() -> { status.setText(""); info("Parches", "No se pudo importar: " + e.getMessage()); });
+                ui(() -> { status.setText(""); info("Parches", "No se pudo importar: " + e.getMessage()); });
             }
         }).start();
     }
@@ -672,7 +724,7 @@ public class OrangeExtrasActivity extends Activity {
                 File out = copyUriTo(gameUri, new File(outDir, base + "_parcheado" + ext));
                 applyIps(patch, out);
                 incCounter("patches_applied");
-                runOnUiThread(() -> {
+                ui(() -> {
                     status.setText("Listo: " + out.getName() + " (" + human(out.length()) + ")");
                     new AlertDialog.Builder(this).setTitle("✅ Parche aplicado")
                         .setMessage("Copia parcheada: " + out.getAbsolutePath()
@@ -682,7 +734,7 @@ public class OrangeExtrasActivity extends Activity {
                         .setNegativeButton("Cerrar", null).show();
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> { status.setText(""); info("Parches", "No se pudo aplicar: " + e.getMessage()); });
+                ui(() -> { status.setText(""); info("Parches", "No se pudo aplicar: " + e.getMessage()); });
             }
         }).start();
     }
@@ -781,7 +833,7 @@ public class OrangeExtrasActivity extends Activity {
                 + sb
                 + "\nLogros locales de Orange PSP (salen de tus archivos y acciones aquí). "
                 + "Los de RetroAchievements son aparte: PPSSPP los trae en Ajustes.";
-            runOnUiThread(() -> {
+            ui(() -> {
                 status.setText("");
                 new AlertDialog.Builder(this).setTitle("🏆 Perfil Orange PSP")
                     .setMessage(msg)
@@ -848,13 +900,13 @@ public class OrangeExtrasActivity extends Activity {
                 File zip = makeBackup();
                 File version = saveVersionedCopy(zip);
                 incCounter("backups_made");
-                runOnUiThread(() -> {
+                ui(() -> {
                     status.setText("Respaldo listo: " + human(zip.length())
                         + " · copia versionada " + version.getName());
                     if (share) shareFile(zip, "Enviar respaldo Orange PSP");
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> { status.setText(""); info("Respaldo", e.getMessage()); });
+                ui(() -> { status.setText(""); info("Respaldo", e.getMessage()); });
             }
         }).start();
     }
@@ -924,9 +976,9 @@ public class OrangeExtrasActivity extends Activity {
         new Thread(() -> {
             try {
                 File tmp = copyUriTo(uri, new File(getCacheDir(), "restaurar.zip"));
-                runOnUiThread(() -> confirmRestore(tmp));
+                ui(() -> confirmRestore(tmp));
             } catch (Exception e) {
-                runOnUiThread(() -> { status.setText(""); info("Restaurar", e.getMessage()); });
+                ui(() -> { status.setText(""); info("Restaurar", e.getMessage()); });
             }
         }).start();
     }
@@ -935,12 +987,12 @@ public class OrangeExtrasActivity extends Activity {
         new Thread(() -> {
             try {
                 int count = restoreZipNow(zip);
-                runOnUiThread(() -> {
+                ui(() -> {
                     status.setText("Restaurado: " + count + " archivos");
                     toast("Respaldo restaurado (" + count + " archivos)");
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> { status.setText(""); info("Restaurar", "Falló: " + e.getMessage()); });
+                ui(() -> { status.setText(""); info("Restaurar", "Falló: " + e.getMessage()); });
             }
         }).start();
     }
@@ -1013,7 +1065,7 @@ public class OrangeExtrasActivity extends Activity {
                     int code = c.getResponseCode();
                     if (code < 200 || code >= 300)
                         throw new IOException("El servidor respondió " + code + ". Revisa URL, usuario y clave.");
-                    runOnUiThread(() -> status.setText("☁ Respaldo subido a WebDAV (" + human(zip.length()) + ")"));
+                    ui(() -> status.setText("☁ Respaldo subido a WebDAV (" + human(zip.length()) + ")"));
                 } else {
                     HttpURLConnection c = (HttpURLConnection) new URL(target).openConnection();
                     c.setConnectTimeout(20000); c.setReadTimeout(120000);
@@ -1024,10 +1076,10 @@ public class OrangeExtrasActivity extends Activity {
                     File tmp = new File(getCacheDir(), "webdav-respaldo.zip");
                     try (InputStream in = c.getInputStream();
                          FileOutputStream out = new FileOutputStream(tmp)) { copyStream(in, out); }
-                    runOnUiThread(() -> { status.setText("Respaldo bajado: " + human(tmp.length())); confirmRestore(tmp); });
+                    ui(() -> { status.setText("Respaldo bajado: " + human(tmp.length())); confirmRestore(tmp); });
                 }
             } catch (Exception e) {
-                runOnUiThread(() -> { status.setText(""); info("WebDAV", "Falló: " + e.getMessage()); });
+                ui(() -> { status.setText(""); info("WebDAV", "Falló: " + e.getMessage()); });
             }
         }).start();
     }
@@ -1045,19 +1097,20 @@ public class OrangeExtrasActivity extends Activity {
                 File zip = makeBackup();
                 senderPin = String.valueOf(1000 + new Random().nextInt(9000));
                 senderServer = new ServerSocket(8765);
-                runOnUiThread(() -> status.setText("📡 Sender activo. En el otro equipo abre:\nhttp://"
+                ui(() -> status.setText("📡 Sender activo. En el otro equipo abre:\nhttp://"
                     + localIp() + ":8765/" + senderPin + "/orange-psp-respaldo.zip"));
                 while (!senderServer.isClosed()) {
                     Socket s = senderServer.accept();
                     new Thread(() -> serve(s, zip)).start();
                 }
             } catch (Exception e) {
-                runOnUiThread(() -> { status.setText(""); info("Sender", String.valueOf(e.getMessage())); });
+                ui(() -> { status.setText(""); info("Sender", String.valueOf(e.getMessage())); });
             }
         }).start();
     }
     private void serve(Socket s, File zip) {
         try {
+            s.setSoTimeout(30000);
             byte[] req = new byte[4096];
             int n = s.getInputStream().read(req);
             String line = n > 0 ? new String(req, 0, n, StandardCharsets.UTF_8) : "";
@@ -1070,8 +1123,11 @@ public class OrangeExtrasActivity extends Activity {
             } else {
                 out.write("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n".getBytes(StandardCharsets.UTF_8));
             }
-            out.flush(); s.close();
-        } catch (Exception ignored) {}
+            out.flush();
+        } catch (Exception ignored) {
+        } finally {
+            try { s.close(); } catch (Exception ignored) {}
+        }
     }
 
     private void cheatsInfo() {
