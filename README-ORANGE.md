@@ -1,6 +1,7 @@
 # Orange PSP
 
-Emulador PSP para Android de zakponeck, basado en **PPSSPP** de Henrik
+Emulador PSP para Android creado por **zakponeck**
+(vargvikernes05@gmail.com), basado en **PPSSPP** de Henrik
 Rydgård y contribuidores, software libre bajo **GPL-2.0 o posterior**
 (ver `LICENSE.TXT`). Código fuente completo en este repositorio.
 **No incluye juegos ni BIOS**: usa tus propias copias (ISO/CSO/CHD/PBP).
@@ -20,11 +21,12 @@ Rydgård y contribuidores, software libre bajo **GPL-2.0 o posterior**
 - Arquitecturas: arm64-v8a, armeabi-v7a y x86_64 en un solo APK.
 
 ## Compilar en GitHub Actions
-El flujo está en `docs/build.yml`: cópialo a
-`.github/workflows/build.yml` (el token de subida no tiene permiso
-`workflow`). Secretos necesarios: `ORANGE_PSP_KEYSTORE_BASE64` y
-`ORANGE_PSP_KEYSTORE_PASSWORD`. Compila con Gradle
-`assembleNormalRelease` firmado y sube el APK como artefacto.
+El flujo activo está en `.github/workflows/build.yml` (copia en
+`docs/build.yml`): al subir a `main` compila con Gradle
+`assembleNormalRelease` firmado, sube el APK como artefacto y publica
+la Release. Secretos necesarios: `ORANGE_PSP_KEYSTORE_BASE64` y
+`ORANGE_PSP_KEYSTORE_PASSWORD`. En cada versión nueva sube
+`VERSION_NAME`/`VERSION_CODE` en el flujo.
 
 Local: JDK 17, SDK/NDK que pide Gradle y
 `./gradlew :android:assembleNormalRelease -PRELEASE_STORE_FILE=... -PRELEASE_STORE_PASSWORD=... -PRELEASE_KEY_ALIAS=orange-psp -PRELEASE_KEY_PASSWORD=...`

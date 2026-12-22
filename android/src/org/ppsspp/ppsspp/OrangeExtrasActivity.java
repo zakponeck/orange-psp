@@ -67,7 +67,8 @@ public class OrangeExtrasActivity extends Activity {
             + "táctiles, remapeas mando Bluetooth/USB (ShanWan, Terios, Xbox, PlayStation) "
             + "y activas turbo. Los estados se guardan en el menú de pausa del juego.")));
         root.addView(button("ℹ Créditos y licencia", v -> info("Créditos",
-            "Orange PSP usa PPSSPP, emulador PSP libre de Henrik Rydgård y contribuidores, "
+            "Orange PSP creado por zakponeck (vargvikernes05@gmail.com).\n\n"
+            + "Usa PPSSPP, emulador PSP libre de Henrik Rydgård y contribuidores, "
             + "licencia GPL-2.0 o posterior. Código fuente completo en "
             + "github.com/zakponeck/orange-psp. No incluye juegos ni BIOS; usa tus copias.")));
         root.addView(status);

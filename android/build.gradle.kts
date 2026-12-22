@@ -132,10 +132,10 @@ android {
 
 		minSdk = 21
 		targetSdk = 37
-		if (project.hasProperty("ANDROID_VERSION_CODE") && project.hasProperty("ANDROID_VERSION_NAME")) {
-			versionCode = (project.property("ANDROID_VERSION_CODE") as String).toInt()
-			versionName = project.property("ANDROID_VERSION_NAME") as String
-		}
+		// Orange PSP: versión propia, subir en cada Release (el flujo de
+		// Actions activo pasa props de la v1.0.0; mandan estos valores).
+		versionCode = 10001
+		versionName = "1.0.1"
 	}
 	buildTypes {
 		getByName("debug") {

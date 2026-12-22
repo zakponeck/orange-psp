@@ -563,8 +563,7 @@ private:
 };
 
 std::string_view CreditsScreen::GetTitle() const {
-	auto mm = GetI18NCategory(I18NCat::MAINMENU);
-	return mm->T("About PPSSPP");
+	return "About Orange PSP";
 }
 
 void CreditsScreen::CreateDialogViews(UI::ViewGroup *parent) {
@@ -684,7 +683,12 @@ void CreditsScroller::Draw(UIContext &dc) {
 	specialthankssolarmystic += ')';
 
 	std::string_view credits[] = {
-		System_GetPropertyBool(SYSPROP_APP_GOLD) ? "PPSSPP Gold" : "PPSSPP",
+		"Orange PSP",
+		"",
+		"Created by zakponeck",
+		"vargvikernes05@gmail.com",
+		"",
+		"Based on PPSSPP (GPL-2.0 or later)",
 		"",
 		cr->T("title", "A fast and portable PSP emulator"),
 		"",
@@ -805,11 +809,7 @@ void CreditsScroller::Draw(UIContext &dc) {
 	// TODO: This is kinda ugly, done on every frame...
 	char temp[256];
 	const char *version = g_Config.sVersionOverride.empty() ? PPSSPP_GIT_VERSION : g_Config.sVersionOverride.c_str();
-	if (System_GetPropertyBool(SYSPROP_APP_GOLD)) {
-		snprintf(temp, sizeof(temp), "PPSSPP Gold %s", version);
-	} else {
-		snprintf(temp, sizeof(temp), "PPSSPP %s", version);
-	}
+	snprintf(temp, sizeof(temp), "Orange PSP (PPSSPP %s)", version);
 	credits[0] = (const char *)temp;
 
 	dc.Begin();
