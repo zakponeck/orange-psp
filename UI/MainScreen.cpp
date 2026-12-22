@@ -341,7 +341,9 @@ public:
 			return;
 		}
 
-		dc.Draw()->DrawImage(ImageID("I_LOGO"), bounds_.x + iconImg->w + 8, bounds_.y + 4, 1.0f);
+		// Orange PSP: logo propio en texto, sin el logo visual de PPSSPP.
+		dc.Flush();
+		dc.DrawText(dc.GetTheme().uiFontBig, "Orange PSP", bounds_.x + iconImg->w + 10, bounds_.y + 2, 0xFF7EDBFD /*ABGR naranja*/, ALIGN_TOPLEFT);
 
 		std::string versionString = g_Config.sVersionOverride.empty() ? PPSSPP_GIT_VERSION : g_Config.sVersionOverride;
 		// Strip the 'v' from the displayed version, and shorten the commit hash.
@@ -362,7 +364,7 @@ public:
 		const FontStyle *style = GetTextStyle(dc, tiny ? TextSize::Tiny : TextSize::Small);
 		dc.DrawText(*style, versionString,
 			bounds_.x + iconImg->w + 8,
-			bounds_.y + logoImg->h + (tiny ? 8 : 6),
+			bounds_.y + 34 + (tiny ? 8 : 6),
 			dc.GetTheme().infoStyle.fgColor);
 	}
 

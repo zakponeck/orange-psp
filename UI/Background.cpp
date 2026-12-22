@@ -80,7 +80,7 @@ private:
 class WaveAnimation : public Animation {
 public:
 	void Draw(UIContext &dc, double t, float alpha, Lin::Vec3 focus) override {
-		const uint32_t color = colorAlpha(0xFFFFFFFF, alpha * 0.2f);
+		const uint32_t color = colorAlpha(0xFF7EDBFD, alpha * 0.28f);
 		const float speed = 1.0;
 
 		Bounds bounds = dc.GetBounds();

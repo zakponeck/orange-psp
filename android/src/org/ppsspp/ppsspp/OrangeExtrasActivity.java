@@ -11,6 +11,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -50,7 +51,9 @@ public class OrangeExtrasActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(48, 48, 48, 48);
-        root.setBackgroundColor(Color.rgb(24, 16, 10));
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{Color.rgb(38,18,4), Color.rgb(18,8,3), Color.rgb(64,26,4)});
+        root.setBackground(bg);
         scroll.addView(root);
         TextView title = text("🍊 Orange PSP Extras", 26, Color.rgb(255, 140, 0));
         root.addView(title);
@@ -84,6 +87,12 @@ public class OrangeExtrasActivity extends Activity {
     private Button button(String s, View.OnClickListener l) {
         Button btn = new Button(this);
         btn.setText(s); btn.setTextSize(17); btn.setAllCaps(false);
+        btn.setTextColor(Color.rgb(255,247,237)); btn.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        btn.setPadding(44, 28, 44, 28); btn.setElevation(10f);
+        GradientDrawable card = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+            new int[]{Color.rgb(124,45,18), Color.rgb(194,65,12), Color.rgb(249,115,22)});
+        card.setCornerRadius(36f); card.setStroke(2, Color.rgb(253,186,116));
+        btn.setBackground(card);
         btn.setMinHeight(140); btn.setOnClickListener(l);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
