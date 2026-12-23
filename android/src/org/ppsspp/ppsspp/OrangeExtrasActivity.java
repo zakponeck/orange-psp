@@ -189,7 +189,7 @@ public class OrangeExtrasActivity extends Activity {
             String v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
             if (v != null && !v.isEmpty()) return v;
         } catch (Exception ignored) {}
-        return "1.4.3";
+        return "1.4.4";
     }
     private TextView section(String s) {
         TextView t = text(s, 13, Color.rgb(251, 146, 60));

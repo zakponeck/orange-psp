@@ -7,6 +7,11 @@ Rydgård y contribuidores, software libre bajo **GPL-2.0 o posterior**
 **No incluye juegos ni BIOS**: usa tus propias copias (ISO/CSO/CHD/PBP).
 
 ## Qué trae
+- **v1.4.4 (reiniciar visible)**: botón **Reiniciar juego** siempre
+  visible en el menú de pausa (vertical y horizontal), ya no escondido
+  tras el botón «…». Pide confirmación siempre, en español claro: tu
+  partida guardada y tus estados guardados se conservan, el progreso
+  sin guardar se pierde, y el juego reinicia sin cerrar la app.
 - **v1.4.3 (pulido)**: diálogos propios Orange en todo Extras (sin
   diálogos del sistema), campos de texto propios, sin marca del
   núcleo en ningún texto de Extras fuera de Créditos, estado visible

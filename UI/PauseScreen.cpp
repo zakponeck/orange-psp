@@ -779,6 +779,15 @@ void GamePauseScreen::CreateViews() {
 	}
 
 	ChoiceGroup *mainGroup = rightColumnItems->Add(new ChoiceGroup());
+	// Orange PSP: reiniciar siempre visible en el menu de pausa (vertical y
+	// horizontal), nunca escondido tras el boton "..." como venia de serie.
+	Choice *resetChoice = mainGroup->Add(new Choice("Reiniciar juego", ImageID("I_REWIND")));
+	resetChoice->OnClick.Add([this](UI::EventParams &e) {
+		ConfirmAndResetGame(screenManager(), [this]() {
+			FinishNextFrame(DR_BACK);  // resume; el juego reinicia sin cerrar la app
+		});
+	});
+	resetChoice->SetEnabled(!bootPending_);
 	if (g_paramSFO.IsValid() && g_Config.HasGameConfig(g_paramSFO.GetDiscID())) {
 		mainGroup->Add(new Choice(pa->T("Game Settings"), ImageID("I_GEAR")))->OnClick.Handle(this, &GamePauseScreen::OnGameSettings);
 		auto pa = GetI18NCategory(I18NCat::PAUSE);
@@ -892,12 +901,6 @@ void GamePauseScreen::CreateViews() {
 void GamePauseScreen::ShowContextMenu(UI::View *menuButton, bool portrait) {
 	using namespace UI;
 	PopupCallbackScreen *contextMenu = new UI::PopupCallbackScreen([this, portrait](UI::ViewGroup *parent) {
-		auto di = GetI18NCategory(I18NCat::DIALOG);
-		parent->Add(new Choice(di->T("Reset"), ImageID("I_WARNING")))->OnClick.Add([this](UI::EventParams &e) {
-			ConfirmAndResetGame(screenManager(), [this]() {
-				FinishNextFrame(DR_BACK);  // resume
-			});
-		});
 		auto pa = GetI18NCategory(I18NCat::PAUSE);
 		Choice *screenshot = parent->Add(new Choice(pa->T("Take screenshot"), ImageID("I_DISPLAY")));
 		screenshot->OnClick.Add([](UI::EventParams &e) {
@@ -1040,8 +1043,24 @@ static void ConfirmGameAction(ScreenManager *screenManager, std::string_view tit
 }
 
 void ConfirmAndResetGame(ScreenManager *screenManager, std::function<void()> onReset) {
-	auto di = GetI18NCategory(I18NCat::DIALOG);
-	ConfirmGameAction(screenManager, di->T("Reset"), di->T("Reset"), UIMessage::REQUEST_GAME_RESET, onReset);
+	// Orange PSP: confirmacion SIEMPRE (antes solo si habia algo que perder
+	// segun el temporizador) y siempre en espanol claro, sin depender del
+	// idioma elegido. REQUEST_GAME_RESET reinicia el juego sin cerrar la app
+	// y sin tocar partida guardada ni estados guardados.
+	screenManager->push(new UI::MessagePopupScreen(
+		"Reiniciar juego",
+		"El juego volver\xc3\xa1 a empezar desde el principio, sin cerrar Orange PSP.\n\n"
+		"Tu partida guardada y tus estados guardados se conservan. "
+		"El progreso que no hayas guardado se perder\xc3\xa1.\n\n"
+		"\xc2\xbfQuieres reiniciar ahora?",
+		"Reiniciar", "Cancelar", [onReset](bool result) {
+			if (result) {
+				System_PostUIMessage(UIMessage::REQUEST_GAME_RESET);
+				if (onReset) {
+					onReset();
+				}
+			}
+		}));
 }
 
 void ConfirmAndStopGame(ScreenManager *screenManager) {
