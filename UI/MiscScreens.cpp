@@ -563,7 +563,7 @@ private:
 };
 
 std::string_view CreditsScreen::GetTitle() const {
-	return "About Orange PSP";
+	return "Creditos";  // Orange PSP: aqui viven los creditos del nucleo.
 }
 
 void CreditsScreen::CreateDialogViews(UI::ViewGroup *parent) {
@@ -610,20 +610,7 @@ void CreditsScreen::CreateDialogViews(UI::ViewGroup *parent) {
 		right->GetLayoutParams()->width = columnWidth;
 	}
 
-	int rightYOffset = 0;
-	if (!System_GetPropertyBool(SYSPROP_APP_GOLD)) {
-		ScreenManager *sm = screenManager();
-		Choice *gold = new Choice(mm->T("Buy PPSSPP Gold"));
-		gold->SetIconRight(ImageID("I_ICON_GOLD"), 0.5f);
-		gold->SetImageScale(0.6f);  // for the left-icon in case of vertical.
-		gold->SetShine(true);
-		gold->SetHighlighted(true);
-
-		left->Add(new ChoiceGroup())->Add(gold)->OnClick.Add([sm](UI::EventParams) {
-			LaunchBuyGold(sm);
-		});
-		rightYOffset = 74;
-	}
+	int rightYOffset = 0;  // Orange PSP: sin venta Gold.
 
 	ChoiceGroup *social = right->Add(new ChoiceGroup());
 	social->Add(new Choice(cr->T("PPSSPP Forums"), ImageID("I_LINK_OUT")))->OnClick.Add([](UI::EventParams &e) {
@@ -809,7 +796,7 @@ void CreditsScroller::Draw(UIContext &dc) {
 	// TODO: This is kinda ugly, done on every frame...
 	char temp[256];
 	const char *version = g_Config.sVersionOverride.empty() ? PPSSPP_GIT_VERSION : g_Config.sVersionOverride.c_str();
-	snprintf(temp, sizeof(temp), "Orange PSP (PPSSPP %s)", version);
+	snprintf(temp, sizeof(temp), "Orange PSP v1.4.0"); (void)version;
 	credits[0] = (const char *)temp;
 
 	dc.Begin();

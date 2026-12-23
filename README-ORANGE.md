@@ -7,6 +7,11 @@ Rydgård y contribuidores, software libre bajo **GPL-2.0 o posterior**
 **No incluye juegos ni BIOS**: usa tus propias copias (ISO/CSO/CHD/PBP).
 
 ## Qué trae
+- **v1.4.0 (identidad propia)**: portada sin nombre/icono del creador
+  del núcleo (naranja propia, versión Orange PSP), menú con
+  distribución distinta (Extras primero, menú a la izquierda en
+  horizontal, Abrir juego/Ajustes/Créditos) y créditos de PPSSPP
+  solo dentro del menú Créditos.
 - **v1.3.1 (pulido)**: Extras con insets reales (barra de estado y
   navegación, gestos o 3 botones), rotación sin recrear la pantalla,
   tamaños en dp, textos completos, biblioteca más rápida sin

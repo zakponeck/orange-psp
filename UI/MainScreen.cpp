@@ -345,7 +345,7 @@ public:
 		dc.Flush();
 		dc.DrawText(dc.GetTheme().uiFontBig, "Orange PSP", bounds_.x + iconImg->w + 10, bounds_.y + 2, 0xFF7EDBFD /*ABGR naranja*/, ALIGN_TOPLEFT);
 
-		std::string versionString = g_Config.sVersionOverride.empty() ? PPSSPP_GIT_VERSION : g_Config.sVersionOverride;
+		std::string versionString = "v1.4.0 \xc2\xb7 zakponeck";  // Orange PSP: version propia, sin marca del nucleo en portada.
 		// Strip the 'v' from the displayed version, and shorten the commit hash.
 		if (versionString.size() > 2) {
 			if (versionString[0] == 'v' && isdigit(versionString[1])) {
@@ -397,7 +397,6 @@ void MainScreen::CreateMainButtons(UI::LinearLayout *parent, bool portrait) {
 	using namespace UI;
 	auto mm = GetI18NCategory(I18NCat::MAINMENU);
 	auto di = GetI18NCategory(I18NCat::DIALOG);
-	const bool showGold = System_GetPropertyInt(SYSPROP_DEVICE_TYPE) != DEVICE_TYPE_VR;
 	// Previously we hid the gold button when you already had gold, by setting showGold to this:
 	// !System_GetPropertyBool(SYSPROP_APP_GOLD) && (System_GetPropertyInt(SYSPROP_DEVICE_TYPE) != DEVICE_TYPE_VR);
 
@@ -413,15 +412,6 @@ void MainScreen::CreateMainButtons(UI::LinearLayout *parent, bool portrait) {
 			System_LaunchUrl(LaunchUrlType::BROWSER_URL, "orangepsp://extras");
 		});
 		parent->Add(new Choice(ImageID("I_INFO"), new LinearLayoutParams()))->OnClick.Handle(this, &MainScreen::OnCredits);
-		if (showGold) {
-			Choice *gold = parent->Add(new Choice(ImageID("I_ICON_GOLD"), new LinearLayoutParams()));
-			gold->OnClick.Add([this](UI::EventParams &) {
-				LaunchBuyGold(this->screenManager());
-			});
-			gold->SetIconRight(ImageID("I_ICON_GOLD"), 0.5f);
-			gold->SetImageScale(0.6f);  // for the left icon.
-			gold->SetShine(true);
-		}
 		parent->SetRoundCorners();
 		return;
 	} else {
@@ -431,26 +421,18 @@ void MainScreen::CreateMainButtons(UI::LinearLayout *parent, bool portrait) {
 
 		ChoiceGroup *mainButtons = buttons->Add(new ChoiceGroup());
 
-		if (System_GetPropertyBool(SYSPROP_HAS_FILE_BROWSER)) {
-			mainButtons->Add(new Choice(mm->T("Load", "Load...")))->OnClick.Handle(this, &MainScreen::OnLoadFile);
-		}
-		mainButtons->Add(new Choice(mm->T("Game Settings", "Settings")))->OnClick.Handle(this, &MainScreen::OnGameSettings);
-		// Orange PSP: Extras dentro de la app (un solo icono).
-		mainButtons->Add(new Choice("Orange Extras"))->OnClick.Add([](UI::EventParams &) {
+		// Orange PSP: menu propio (Extras primero, creditos del nucleo
+		// solo dentro de Creditos; sin Gold ni web del emulador base).
+		Choice *extras = mainButtons->Add(new Choice("Orange Extras"));
+		extras->SetHighlighted(true);
+		extras->OnClick.Add([](UI::EventParams &) {
 			System_LaunchUrl(LaunchUrlType::BROWSER_URL, "orangepsp://extras");
 		});
-		mainButtons->Add(new Choice(mm->T("About PPSSPP")))->OnClick.Handle(this, &MainScreen::OnCredits);
-		mainButtons->Add(new Choice(mm->T("www.ppsspp.org")))->OnClick.Handle(this, &MainScreen::OnPPSSPPOrg);
-
-		if (showGold) {
-			Choice *gold = mainButtons->Add(new Choice(System_GetPropertyBool(SYSPROP_APP_GOLD) ? std::string_view("PPSSPP Gold") : mm->T("Buy PPSSPP Gold")));
-			gold->OnClick.Add([this](UI::EventParams &) {
-				LaunchBuyGold(this->screenManager());
-			});
-			gold->SetIconRight(ImageID("I_ICON_GOLD"), 0.5f);
-			gold->SetImageScale(0.6f);
-			gold->SetShine(true);
+		if (System_GetPropertyBool(SYSPROP_HAS_FILE_BROWSER)) {
+			mainButtons->Add(new Choice("Abrir juego..."))->OnClick.Handle(this, &MainScreen::OnLoadFile);
 		}
+		mainButtons->Add(new Choice("Ajustes"))->OnClick.Handle(this, &MainScreen::OnGameSettings);
+		mainButtons->Add(new Choice("Creditos"))->OnClick.Handle(this, &MainScreen::OnCredits);
 
 		// Exit button.
 
@@ -552,8 +534,8 @@ void MainScreen::CreateViews() {
 			buttonHolder->Add(new Spacer(new LinearLayoutParams(1.0f)));
 
 			leftColumn->Add(new Spacer(new LinearLayoutParams(0.1f)));
-			leftColumn->Add(new TextView(mm->T("SavesAreTemporary", "PPSSPP saving in temporary storage"), ALIGN_HCENTER, false));
-			leftColumn->Add(new TextView(mm->T("SavesAreTemporaryGuidance", "Extract PPSSPP somewhere to save permanently"), ALIGN_HCENTER, false));
+			leftColumn->Add(new TextView(mm->T("SavesAreTemporary", "Orange PSP saving in temporary storage"), ALIGN_HCENTER, false));
+			leftColumn->Add(new TextView(mm->T("SavesAreTemporaryGuidance", "Move Orange PSP somewhere to save permanently"), ALIGN_HCENTER, false));
 			leftColumn->Add(new Spacer(10.0f));
 			leftColumn->Add(buttonHolder);
 			leftColumn->Add(new Spacer(new LinearLayoutParams(0.1f)));
@@ -568,7 +550,7 @@ void MainScreen::CreateViews() {
 
 		LinearLayout *buttonHolder = new LinearLayout(ORIENT_HORIZONTAL, new LinearLayoutParams(WRAP_CONTENT, WRAP_CONTENT));
 		buttonHolder->Add(new Spacer(new LinearLayoutParams(1.0f)));
-		focusButton = new Button(mm->T("Give PPSSPP permission to access storage"), new LinearLayoutParams(WRAP_CONTENT, WRAP_CONTENT));
+		focusButton = new Button("Dar permiso a Orange PSP para acceder al almacenamiento", new LinearLayoutParams(WRAP_CONTENT, WRAP_CONTENT));
 		focusButton->SetPadding(32, 16);
 		buttonHolder->Add(focusButton)->OnClick.Handle(this, &MainScreen::OnAllowStorage);
 		buttonHolder->Add(new Spacer(new LinearLayoutParams(1.0f)));
@@ -576,7 +558,7 @@ void MainScreen::CreateViews() {
 		leftColumn->Add(new Spacer(new LinearLayoutParams(0.1f)));
 		leftColumn->Add(buttonHolder);
 		leftColumn->Add(new Spacer(10.0f));
-		leftColumn->Add(new TextView(mm->T("PPSSPP can't load games or save right now"), ALIGN_HCENTER, false));
+		leftColumn->Add(new TextView(mm->T("Orange PSP can't load games or save right now"), ALIGN_HCENTER, false));
 		leftColumn->Add(new Spacer(new LinearLayoutParams(0.1f)));
 	}
 
@@ -602,7 +584,7 @@ void MainScreen::CreateViews() {
 
 		// no space for a fullscreen button!
 	} else {
-		const Margins actionMenuMargins(0, 12, 12, 0);
+		const Margins actionMenuMargins(12, 12, 0, 0);  // Orange PSP: menu a la izquierda.
 		ViewGroup *rightColumn = new ScrollView(ORIENT_VERTICAL, new LinearLayoutParams(320, FILL_PARENT, actionMenuMargins));
 		LinearLayout *rightColumnItems = new LinearLayout(ORIENT_VERTICAL, new LinearLayoutParams(FILL_PARENT, WRAP_CONTENT));
 		rightColumnItems->SetSpacing(0.0f);
@@ -629,8 +611,8 @@ void MainScreen::CreateViews() {
 		rightColumn->Add(rightColumnItems);
 
 		LinearLayout *columns = new LinearLayout(ORIENT_HORIZONTAL, new LinearLayoutParams(1.0f));
+		columns->Add(rightColumn);  // Orange PSP: distribucion propia, menu primero.
 		columns->Add(leftColumn);
-		columns->Add(rightColumn);
 		root_->Add(columns);
 	}
 
@@ -671,7 +653,7 @@ void MainScreen::CreateViews() {
 
 	if (!g_Config.sUpgradeMessage.empty()) {
 		auto di = GetI18NCategory(I18NCat::DIALOG);
-		std::string upgradeMessage(di->T("New version of PPSSPP available"));
+		std::string upgradeMessage("Nueva version de Orange PSP disponible");
 		// The version only really fits in the horizontal layout.
 		upgradeMessage += ": " + g_Config.sUpgradeVersion;
 		UI::LinearLayout *upgradeBar = CreateDismissableBar(upgradeMessage, di->T("Download"), []() {
