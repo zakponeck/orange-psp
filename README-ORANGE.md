@@ -7,6 +7,12 @@ Rydgård y contribuidores, software libre bajo **GPL-2.0 o posterior**
 **No incluye juegos ni BIOS**: usa tus propias copias (ISO/CSO/CHD/PBP).
 
 ## Qué trae
+- **v1.4.3 (pulido)**: diálogos propios Orange en todo Extras (sin
+  diálogos del sistema), campos de texto propios, sin marca del
+  núcleo en ningún texto de Extras fuera de Créditos, estado visible
+  bajo la portada, anti doble-toque, IP precargada y listados
+  (parches/versiones/cheats) y respaldo del Sender fuera del hilo de
+  pantalla: Extras responde al instante.
 - **v1.4.2 (pulido)**: portada de Extras sin marca del núcleo
   (créditos PPSSPP/Henrik solo en Créditos), versión real instalada
   en Extras, trabajo pesado en un solo hilo (sin escaneos/ZIP

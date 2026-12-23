@@ -345,7 +345,7 @@ public:
 		dc.Flush();
 		dc.DrawText(dc.GetTheme().uiFontBig, "Orange PSP", bounds_.x + iconImg->w + 10, bounds_.y + 2, 0xFF7EDBFD /*ABGR naranja*/, ALIGN_TOPLEFT);
 
-		std::string versionString = "v1.4.2 \xc2\xb7 zakponeck";  // Orange PSP: version propia, sin marca del nucleo en portada.
+		std::string versionString = "v1.4.3 \xc2\xb7 zakponeck";  // Orange PSP: version propia, sin marca del nucleo en portada.
 		// Strip the 'v' from the displayed version, and shorten the commit hash.
 		if (versionString.size() > 2) {
 			if (versionString[0] == 'v' && isdigit(versionString[1])) {
@@ -378,8 +378,8 @@ public:
 		bool retval = UI::AnchorLayout::Touch(touch);
 		if (!portrait_ && (touch.flags & TouchInputFlags::DOWN) && bounds_.Contains(touch.x, touch.y) && touch.y >= bounds_.y2() - 20) {
 			auto di = GetI18NCategory(I18NCat::DIALOG);
-			System_CopyStringToClipboard(PPSSPP_GIT_VERSION);
-			g_OSD.Show(OSDType::MESSAGE_INFO, ApplySafeSubstitutions(di->T("Copied to clipboard: %1"), PPSSPP_GIT_VERSION), 0.0f, "copyToClip");
+			System_CopyStringToClipboard("Orange PSP v1.4.3");
+			g_OSD.Show(OSDType::MESSAGE_INFO, ApplySafeSubstitutions(di->T("Copied to clipboard: %1"), "Orange PSP v1.4.3"), 0.0f, "copyToClip");
 			return true;
 		}
 		return retval;

@@ -5,7 +5,11 @@ package org.ppsspp.ppsspp;
 // bajo GPL-2.0 o posterior; ver LICENSE.TXT y README-ORANGE.md.
 // Sin juegos ni BIOS incluidos.
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
+import android.content.DialogInterface;
+import android.graphics.drawable.ColorDrawable;
+import android.view.Window;
+import android.view.WindowManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -83,6 +87,7 @@ public class OrangeExtrasActivity extends Activity {
     private File pendingTextureZip;
     private File pendingPatch;
     private String cachedIp = "";
+    private long lastTapMs = 0;
     // Un solo hilo para el trabajo pesado (escaneos, ZIP, WebDAV):
     // tocar dos botones ya no lanza dos escaneos compitiendo por
     // CPU/bateria; se hacen en orden. Sender va aparte (acepta
@@ -148,6 +153,11 @@ public class OrangeExtrasActivity extends Activity {
         hero.addView(text("Sin juegos ni BIOS: usa tus copias (ISO/CSO/CHD/PBP).", 13, Color.rgb(255,237,213)));
         hero.addView(text("Orange PSP v" + appVersion() + " · creado por zakponeck (vargvikernes05@gmail.com)", 13, Color.WHITE));
         root.addView(hero);
+        // Estado justo bajo la portada: se ve sin bajar hasta el final.
+        status = text("", 14, Color.rgb(255, 200, 140));
+        status.setPadding(dp(6), dp(10), dp(6), 0);
+        root.addView(status);
+        io.execute(this::localIp); // IP lista antes de abrir Multijugador
 
         root.addView(section("JUEGA"));
         root.addView(button("🎮  Biblioteca de juegos", v -> library()));
@@ -170,8 +180,6 @@ public class OrangeExtrasActivity extends Activity {
             + "Usa PPSSPP, emulador PSP libre de Henrik Rydgård y contribuidores, "
             + "licencia GPL-2.0 o posterior. Código fuente completo en "
             + "github.com/zakponeck/orange-psp. No incluye juegos ni BIOS; usa tus copias.")));
-        status = text("", 14, Color.rgb(255, 200, 140));
-        root.addView(status);
         setContentView(scroll);
         scroll.requestApplyInsets();
     }
@@ -181,7 +189,7 @@ public class OrangeExtrasActivity extends Activity {
             String v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
             if (v != null && !v.isEmpty()) return v;
         } catch (Exception ignored) {}
-        return "1.4.2";
+        return "1.4.3";
     }
     private TextView section(String s) {
         TextView t = text(s, 13, Color.rgb(251, 146, 60));
@@ -210,7 +218,13 @@ public class OrangeExtrasActivity extends Activity {
         // Ripple naranja al tocar: respuesta inmediata, diseño propio.
         btn.setBackground(new RippleDrawable(
             ColorStateList.valueOf(Color.argb(90, 255, 180, 100)), card, null));
-        btn.setMinHeight(dp(58)); btn.setOnClickListener(l);
+        btn.setMinHeight(dp(58));
+        btn.setOnClickListener(v -> {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - lastTapMs < 400) return; // doble toque: no encolar dos veces
+            lastTapMs = now;
+            l.onClick(v);
+        });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0, dp(5), 0, dp(5)); btn.setLayoutParams(lp);
@@ -218,8 +232,91 @@ public class OrangeExtrasActivity extends Activity {
     }
     private void info(String title, String msg) {
         if (isFinishing() || isDestroyed()) return;
-        new AlertDialog.Builder(this).setTitle(title).setMessage(msg)
+        new Dlg().setTitle(title).setMessage(msg)
             .setPositiveButton("OK", null).show();
+    }
+    // Diálogo propio Orange PSP: fondo oscuro naranja, título y botones
+    // de la casa, objetivos táctiles grandes; nada de diálogos del
+    // sistema (negros/grises de Android). Misma forma de uso que un
+    // builder clásico: título, mensaje, lista, vista y botones.
+    private class Dlg {
+        private String title, msg, pos, neg, neu;
+        private String[] items;
+        private View view;
+        private DialogInterface.OnClickListener itemsL, posL, negL, neuL;
+        Dlg setTitle(String t) { title = t; return this; }
+        Dlg setMessage(String m) { msg = m; return this; }
+        Dlg setItems(String[] it, DialogInterface.OnClickListener l) { items = it; itemsL = l; return this; }
+        Dlg setView(View v) { view = v; return this; }
+        Dlg setPositiveButton(String t, DialogInterface.OnClickListener l) { pos = t; posL = l; return this; }
+        Dlg setNegativeButton(String t, DialogInterface.OnClickListener l) { neg = t; negL = l; return this; }
+        Dlg setNeutralButton(String t, DialogInterface.OnClickListener l) { neu = t; neuL = l; return this; }
+        void show() {
+            if (isFinishing() || isDestroyed()) return;
+            Dialog dlg = new Dialog(OrangeExtrasActivity.this);
+            dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+            LinearLayout box = new LinearLayout(OrangeExtrasActivity.this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setPadding(dp(20), dp(18), dp(20), dp(14));
+            GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{Color.rgb(43,18,3), Color.rgb(67,20,7), Color.rgb(24,10,2)});
+            bg.setCornerRadius(dp(20));
+            bg.setStroke(2, Color.rgb(253,186,116));
+            box.setBackground(bg);
+            if (title != null) {
+                TextView t = text(title, 20, Color.rgb(255,237,213));
+                t.setTypeface(Typeface.DEFAULT_BOLD);
+                box.addView(t);
+            }
+            ScrollView sv = new ScrollView(OrangeExtrasActivity.this);
+            sv.setVerticalScrollBarEnabled(false);
+            sv.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+            LinearLayout inner = new LinearLayout(OrangeExtrasActivity.this);
+            inner.setOrientation(LinearLayout.VERTICAL);
+            if (msg != null) inner.addView(text(msg, 15, Color.rgb(255,247,237)));
+            if (view != null) inner.addView(view);
+            if (items != null) {
+                for (int i = 0; i < items.length; i++) {
+                    final int idx = i;
+                    Button b = button(items[i], v -> {
+                        dlg.dismiss();
+                        if (itemsL != null) itemsL.onClick(dlg, idx);
+                    });
+                    b.setTextSize(15);
+                    inner.addView(b);
+                }
+            }
+            sv.addView(inner);
+            int maxH = (int) (getResources().getDisplayMetrics().heightPixels * 0.62f);
+            box.addView(sv, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            sv.post(() -> { if (sv.getHeight() > maxH) {
+                sv.getLayoutParams().height = maxH; sv.requestLayout(); } });
+            // Acciones a todo lo ancho, una por fila: fáciles de tocar y
+            // sin textos cortados aunque la etiqueta sea larga.
+            addAction(box, dlg, pos, posL, true);
+            addAction(box, dlg, neu, neuL, false);
+            addAction(box, dlg, neg, negL, false);
+            dlg.setContentView(box);
+            Window w = dlg.getWindow();
+            if (w != null) {
+                w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                w.setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92f),
+                    WindowManager.LayoutParams.WRAP_CONTENT);
+                w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            }
+            dlg.show();
+            if (view != null) view.requestFocus();
+        }
+        private void addAction(LinearLayout box, Dialog dlg, String label,
+                DialogInterface.OnClickListener l, boolean primary) {
+            if (label == null) return;
+            Button b = button(label, v -> { dlg.dismiss(); if (l != null) l.onClick(dlg, 0); });
+            b.setTextSize(16);
+            b.setGravity(Gravity.CENTER);
+            if (!primary) b.setTextColor(Color.rgb(254,215,170));
+            box.addView(b);
+        }
     }
     private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
     private File appFilesDir() {
@@ -237,6 +334,20 @@ public class OrangeExtrasActivity extends Activity {
     private EditText input(String hint, String value, boolean password) {
         EditText e = new EditText(this);
         e.setHint(hint); e.setText(value); e.setSingleLine(true);
+        e.setTextColor(Color.rgb(255,247,237));
+        e.setHintTextColor(Color.rgb(217,164,110));
+        e.setTextSize(16);
+        e.setMinHeight(dp(52));
+        e.setPadding(dp(14), dp(10), dp(14), dp(10));
+        GradientDrawable field = new GradientDrawable();
+        field.setColor(Color.rgb(24,10,2));
+        field.setCornerRadius(dp(12));
+        field.setStroke(2, Color.rgb(194,65,12));
+        e.setBackground(field);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, dp(5), 0, dp(5));
+        e.setLayoutParams(lp);
         if (password) e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         return e;
     }
@@ -327,7 +438,7 @@ public class OrangeExtrasActivity extends Activity {
                 for (int i = 0; i < games.size(); i++)
                     names[i] = games.get(i).getName() + "  (" + human(games.get(i).length()) + ")";
                 status.setText(games.size() + " juego(s) encontrados");
-                new AlertDialog.Builder(this).setTitle("🎮 Biblioteca Orange PSP")
+                new Dlg().setTitle("🎮 Biblioteca Orange PSP")
                     .setItems(names, (d, which) -> launch(games.get(which))).show();
             });
         });
@@ -382,7 +493,7 @@ public class OrangeExtrasActivity extends Activity {
             "🌍 Jugar por internet (VPN / puertos)",
             "ℹ Cómo funciona y límites"
         };
-        new AlertDialog.Builder(this)
+        new Dlg()
             .setTitle("👥 Sala " + roomCode + " · tu IP " + localIp())
             .setItems(opts, (d, w) -> {
                 if (w == 0) { copyText("Orange PSP", inviteText()); incCounter("rooms_shared"); }
@@ -398,9 +509,9 @@ public class OrangeExtrasActivity extends Activity {
                     + "Tailscale en ambos teléfonos, entra con la misma cuenta/red y usa la IP VPN "
                     + "del anfitrión (100.x.x.x) como «IP del servidor adhoc».\n\nSin VPN toca reenviar "
                     + "puertos en el router del anfitrión y puede fallar si su internet tiene CGNAT. "
-                    + "El código de sala sirve para identificar su partida al compartirla; PPSSPP no "
-                    + "tiene salas con código propias, la conexión real es por IP adhoc.");
-                else info("Multijugador", "Es el adhoc de PPSSPP: ambos con el mismo juego y "
+                    + "El código de sala sirve para identificar su partida al compartirla; no hay "
+                    + "salas con código propias, la conexión real es por IP adhoc.");
+                else info("Multijugador", "Es el adhoc de Orange PSP: ambos con el mismo juego y "
                     + "versión, Ajustes → Red → «Habilitar red / WLAN» y «Multijugador adhoc» activos. "
                     + "El anfitrión deja el servidor adhoc en automático; el invitado pone la IP del "
                     + "anfitrión. No todos los juegos soportan adhoc igual y algunos exigen misma región.");
@@ -409,7 +520,7 @@ public class OrangeExtrasActivity extends Activity {
     private void joinByIp() {
         EditText e = input("IP del anfitrión, ej. 192.168.1.25", "", false);
         e.setInputType(InputType.TYPE_CLASS_PHONE);
-        new AlertDialog.Builder(this).setTitle("🚪 Unirme a una sala")
+        new Dlg().setTitle("🚪 Unirme a una sala")
             .setMessage("Escribe la IP que te compartió el anfitrión (la de su WiFi o su VPN).")
             .setView(e)
             .setPositiveButton("Copiar y ver pasos", (d, w) -> {
@@ -533,13 +644,13 @@ public class OrangeExtrasActivity extends Activity {
             }
             ui(() -> {
                 status.setText(ids.size() + " pack(s) de texturas HD");
-                AlertDialog.Builder b = new AlertDialog.Builder(this)
+                Dlg b = new Dlg()
                     .setTitle("🖼 Texturas HD por juego")
                     .setPositiveButton("📥 Importar pack ZIP", (d, w) -> pickFile(REQ_TEXTURE_ZIP, "application/zip"))
                     .setNeutralButton("Guía", (d, w) -> info("Texturas HD",
                         "Un pack válido trae textures.ini y las imágenes HD. Al importarlo queda en "
                         + "PSP/TEXTURES/<ID-del-juego>/ y puedes activarlo o desactivarlo solo para ese "
-                        + "juego (se escribe su config por juego de PPSSPP).\n\nEl ID es el del disco, ej. "
+                        + "juego (se escribe su config por juego).\n\nEl ID es el del disco, ej. "
                         + "ULUS12345 o UCES12345; el pack debe ser para ese ID y región. Si el ZIP trae "
                         + "textures.ini suelto te pediré el ID. Reinicia el juego para que aplique. "
                         + "Packs enormes pueden bajar el rendimiento en teléfonos modestos."))
@@ -559,7 +670,7 @@ public class OrangeExtrasActivity extends Activity {
             on ? "⛔ Desactivar texturas para " + gameId : "✅ Activar texturas para " + gameId,
             "ℹ Dónde quedó instalado"
         };
-        new AlertDialog.Builder(this).setTitle("🖼 " + gameId)
+        new Dlg().setTitle("🖼 " + gameId)
             .setItems(opts, (d, w) -> {
                 if (w == 0) {
                     try {
@@ -569,7 +680,7 @@ public class OrangeExtrasActivity extends Activity {
                     } catch (Exception e) { info("Texturas", "No se pudo guardar: " + e.getMessage()); }
                 } else info("Ubicación", "Pack: PSP/TEXTURES/" + gameId + "/\n"
                     + "Ajuste por juego: PSP/SYSTEM/" + gameId + "_ppsspp.ini\n\n"
-                    + "Si moviste la carpeta de datos (memstick) en Ajustes de PPSSPP, Extras usa la "
+                    + "Si moviste la carpeta de datos (memstick) en Ajustes, Extras usa la "
                     + "ruta por defecto; deja ahí tus packs o vuelve a la ruta por defecto.");
             }).show();
     }
@@ -595,7 +706,7 @@ public class OrangeExtrasActivity extends Activity {
                     ui(() -> {
                         status.setText("");
                         EditText e = input("ID del juego, ej. ULUS12345", "", false);
-                        new AlertDialog.Builder(this).setTitle("🖼 ¿Para qué juego es?")
+                        new Dlg().setTitle("🖼 ¿Para qué juego es?")
                             .setMessage("El ZIP trae textures.ini suelto. Escribe el ID del disco "
                                 + "(ULUS/UCES/NPJH… + 5 dígitos) para instalarlo en su carpeta.")
                             .setView(e)
@@ -665,6 +776,9 @@ public class OrangeExtrasActivity extends Activity {
         return d;
     }
     private void patches() {
+        io.execute(() -> ui(() -> patchesNow()));
+    }
+    private void patchesNow() {
         File[] files = patchesDir().listFiles();
         List<File> list = new ArrayList<>();
         if (files != null) for (File f : files) if (f.isFile()) list.add(f);
@@ -678,13 +792,13 @@ public class OrangeExtrasActivity extends Activity {
                 : n.endsWith(".bps") || n.endsWith(".ups") ? "BPS/UPS · ver guía" : "parche";
             labels.add(f.getName() + "  (" + human(f.length()) + ") · " + kind);
         }
-        AlertDialog.Builder b = new AlertDialog.Builder(this)
+        Dlg b = new Dlg()
             .setTitle("🌐 Parches de traducción")
             .setPositiveButton("📥 Importar parche", (d, w) -> pickFile(REQ_PATCH_IMPORT, "*/*"))
             .setNeutralButton("Guía", (d, w) -> info("Parches de traducción",
                 "Aquí aplico parches IPS directamente sobre una COPIA de tu juego (el original no se "
                 + "toca) y el resultado queda listo para jugar.\n\n"
-                + "xdelta / PPF / BPS / UPS: PPSSPP no los aplica en vivo y Orange PSP no los aplica "
+                + "xdelta / PPF / BPS / UPS: Orange PSP no los aplica en vivo y tampoco los aplica "
                 + "todavía; se aplican una vez a la ISO con la herramienta que indique el parche "
                 + "(en PC o web) y luego juegas la ISO ya parcheada. Aquí puedes guardarlos y "
                 + "organizarlos junto a tus IPS.\n\n"
@@ -702,10 +816,10 @@ public class OrangeExtrasActivity extends Activity {
         String[] opts = ips
             ? new String[]{"🛠 Aplicar IPS a una copia de mi juego", "🗑 Borrar este parche"}
             : new String[]{"ℹ Cómo se aplica este formato", "🗑 Borrar este parche"};
-        new AlertDialog.Builder(this).setTitle("🌐 " + patch.getName())
+        new Dlg().setTitle("🌐 " + patch.getName())
             .setItems(opts, (d, w) -> {
                 if (w == 1) {
-                    new AlertDialog.Builder(this).setTitle("Borrar parche")
+                    new Dlg().setTitle("Borrar parche")
                         .setMessage("¿Borrar " + patch.getName() + " de Orange PSP? Tu juego no se toca.")
                         .setPositiveButton("Borrar", (d2, w2) -> { patch.delete(); patches(); })
                         .setNegativeButton("Cancelar", null).show();
@@ -748,7 +862,7 @@ public class OrangeExtrasActivity extends Activity {
                 incCounter("patches_applied");
                 ui(() -> {
                     status.setText("Listo: " + out.getName() + " (" + human(out.length()) + ")");
-                    new AlertDialog.Builder(this).setTitle("✅ Parche aplicado")
+                    new Dlg().setTitle("✅ Parche aplicado")
                         .setMessage("Copia parcheada: " + out.getAbsolutePath()
                             + "\n\nTu juego original no se tocó. Si no arranca, el parche era para "
                             + "otra región/versión.")
@@ -854,14 +968,14 @@ public class OrangeExtrasActivity extends Activity {
                 + "Respaldos: " + backups + " · Salas compartidas: " + rooms + "\n\n"
                 + sb
                 + "\nLogros locales de Orange PSP (salen de tus archivos y acciones aquí). "
-                + "Los de RetroAchievements son aparte: PPSSPP los trae en Ajustes.";
+                + "Los de RetroAchievements son aparte: están en Ajustes.";
             ui(() -> {
                 status.setText("");
-                new AlertDialog.Builder(this).setTitle("🏆 Perfil Orange PSP")
+                new Dlg().setTitle("🏆 Perfil Orange PSP")
                     .setMessage(msg)
                     .setPositiveButton("✏ Cambiar mi nombre", (d, w) -> {
                         EditText e = input("Tu nombre de jugador", name, false);
-                        new AlertDialog.Builder(this).setTitle("Nombre de perfil")
+                        new Dlg().setTitle("Nombre de perfil")
                             .setView(e)
                             .setPositiveButton("Guardar", (d2, w2) -> {
                                 String n = e.getText().toString().trim();
@@ -947,7 +1061,7 @@ public class OrangeExtrasActivity extends Activity {
             "📥 Restaurar desde un ZIP que elija",
             "ℹ Cómo funciona la sincronización"
         };
-        new AlertDialog.Builder(this).setTitle("🔄 Sincronización Orange PSP")
+        new Dlg().setTitle("🔄 Sincronización Orange PSP")
             .setItems(opts, (d, w) -> {
                 if (w == 0) webdavDialog();
                 else if (w == 1) versionsList();
@@ -961,6 +1075,9 @@ public class OrangeExtrasActivity extends Activity {
             }).show();
     }
     private void versionsList() {
+        io.execute(() -> ui(() -> versionsListNow()));
+    }
+    private void versionsListNow() {
         File[] files = versionsDir().listFiles((dir, n) -> n.endsWith(".zip"));
         List<File> list = new ArrayList<>();
         if (files != null) Collections.addAll(list, files);
@@ -974,11 +1091,11 @@ public class OrangeExtrasActivity extends Activity {
         for (int i = 0; i < list.size(); i++)
             labels[i] = fmt.format(new Date(list.get(i).lastModified())) + " · " + human(list.get(i).length())
                 + (i == 0 ? " · más reciente" : "");
-        new AlertDialog.Builder(this).setTitle("🗂 Versiones de respaldo")
+        new Dlg().setTitle("🗂 Versiones de respaldo")
             .setItems(labels, (d, w) -> {
                 File f = list.get(w);
                 String[] opts = {"↩ Restaurar esta versión", "📤 Compartir esta versión", "🗑 Borrar esta versión"};
-                new AlertDialog.Builder(this).setTitle(f.getName())
+                new Dlg().setTitle(f.getName())
                     .setItems(opts, (d2, w2) -> {
                         if (w2 == 0) confirmRestore(f);
                         else if (w2 == 1) shareFile(f, "Compartir respaldo Orange PSP");
@@ -987,7 +1104,7 @@ public class OrangeExtrasActivity extends Activity {
             }).show();
     }
     private void confirmRestore(File zip) {
-        new AlertDialog.Builder(this).setTitle("↩ Restaurar respaldo")
+        new Dlg().setTitle("↩ Restaurar respaldo")
             .setMessage("Se copiarán partidas, estados, cheats y texturas del ZIP sobre los "
                 + "actuales (lo que coincida se sobrescribe). Cierra el juego antes de restaurar.")
             .setPositiveButton("Restaurar", (d, w) -> restoreZip(zip))
@@ -1044,13 +1161,13 @@ public class OrangeExtrasActivity extends Activity {
     private void webdavDialog() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(48, 24, 48, 8);
+        box.setPadding(0, dp(6), 0, dp(4));
         EditText url = input("URL WebDAV (carpeta), ej. https://nube.ejemplo/remote.php/dav/files/tu-usuario/OrangePSP/",
             prefs().getString("webdav_url", ""), false);
         EditText user = input("Usuario", prefs().getString("webdav_user", ""), false);
         EditText pass = input("Clave o clave de aplicación (no se guarda)", "", true);
         box.addView(url); box.addView(user); box.addView(pass);
-        new AlertDialog.Builder(this).setTitle("☁ WebDAV")
+        new Dlg().setTitle("☁ WebDAV")
             .setMessage("Sube/baja orange-psp-respaldo.zip en esa carpeta. Compatible con "
                 + "Nextcloud/ownCloud/Koofr y similares.")
             .setView(box)
@@ -1114,7 +1231,7 @@ public class OrangeExtrasActivity extends Activity {
             return;
         }
         status.setText("Preparando Sender…");
-        new Thread(() -> {
+        io.execute(() -> {
             try {
                 File zip = makeBackup();
                 senderPin = String.valueOf(1000 + new Random().nextInt(9000));
@@ -1122,17 +1239,23 @@ public class OrangeExtrasActivity extends Activity {
                 senderServer.setSoTimeout(10 * 60 * 1000); // se apaga solo sin uso
                 ui(() -> status.setText("📡 Sender activo. En el otro equipo abre:\nhttp://"
                     + localIp() + ":8765/" + senderPin + "/orange-psp-respaldo.zip"));
-                while (!senderServer.isClosed()) {
-                    Socket s = senderServer.accept();
-                    new Thread(() -> serve(s, zip)).start();
-                }
-            } catch (SocketTimeoutException idle) {
-                try { senderServer.close(); } catch (Exception ignored) {}
-                ui(() -> status.setText("📡 Sender se apagó solo tras 10 min sin uso (batería)."));
+                Thread accept = new Thread(() -> {
+                    try {
+                        while (!senderServer.isClosed()) {
+                            Socket s = senderServer.accept();
+                            new Thread(() -> serve(s, zip)).start();
+                        }
+                    } catch (SocketTimeoutException idle) {
+                        try { senderServer.close(); } catch (Exception ignored) {}
+                        ui(() -> status.setText("📡 Sender se apagó solo tras 10 min sin uso (batería)."));
+                    } catch (Exception ignored) {}
+                }, "orange-sender");
+                accept.setDaemon(true);
+                accept.start();
             } catch (Exception e) {
                 ui(() -> { status.setText(""); info("Sender", String.valueOf(e.getMessage())); });
             }
-        }).start();
+        });
     }
     private void serve(Socket s, File zip) {
         try {
@@ -1157,18 +1280,25 @@ public class OrangeExtrasActivity extends Activity {
     }
 
     private void cheatsInfo() {
-        StringBuilder sb = new StringBuilder();
-        for (File root : dataRoots()) {
-            sb.append(root.getAbsolutePath()).append("\n");
-            for (String s : new String[]{"SAVEDATA", "PPSSPP_STATE", "Cheats", "TEXTURES"}) {
-                File[] f = new File(root, s).listFiles();
-                sb.append("• ").append(s).append(": ").append(f == null ? 0 : f.length).append(" elemento(s)\n");
+        status.setText("Revisando cheats y estados…");
+        io.execute(() -> {
+            StringBuilder sb = new StringBuilder();
+            String[][] subs = {{"SAVEDATA", "Partidas guardadas"}, {"PPSSPP_STATE", "Estados guardados"},
+                {"Cheats", "Cheats"}, {"TEXTURES", "Texturas HD"}};
+            for (File root : dataRoots()) {
+                sb.append(root.getAbsolutePath()).append("\n");
+                for (String[] s : subs) {
+                    File[] f = new File(root, s[0]).listFiles();
+                    sb.append("• ").append(s[1]).append(": ")
+                      .append(f == null ? 0 : f.length).append(" elemento(s)\n");
+                }
             }
-        }
-        sb.append("\nCheats: en el juego, menú de pausa → Cheats (actívalos antes en Ajustes → Sistema). "
-            + "Los archivos .ini van en PSP/Cheats. Estados: menú de pausa → Guardar/Cargar estado, "
-            + "varios espacios por juego.");
-        info("🧩 Cheats y estados", sb.toString());
+            sb.append("\nCheats: en el juego, menú de pausa → Cheats (actívalos antes en Ajustes → Sistema). "
+                + "Los archivos .ini van en PSP/Cheats. Estados: menú de pausa → Guardar/Cargar estado, "
+                + "varios espacios por juego.");
+            String msg = sb.toString();
+            ui(() -> { status.setText(""); info("🧩 Cheats y estados", msg); });
+        });
     }
 
     @Override protected void onDestroy() {

@@ -781,7 +781,7 @@ void CreditsScroller::Draw(UIContext &dc) {
 	// TODO: This is kinda ugly, done on every frame...
 	char temp[256];
 	const char *version = g_Config.sVersionOverride.empty() ? PPSSPP_GIT_VERSION : g_Config.sVersionOverride.c_str();
-	snprintf(temp, sizeof(temp), "Orange PSP v1.4.1"); (void)version;
+	snprintf(temp, sizeof(temp), "Orange PSP v1.4.3"); (void)version;
 	credits[0] = (const char *)temp;
 
 	dc.Begin();
