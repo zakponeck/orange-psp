@@ -7,6 +7,9 @@ Rydgård y contribuidores, software libre bajo **GPL-2.0 o posterior**
 **No incluye juegos ni BIOS**: usa tus propias copias (ISO/CSO/CHD/PBP).
 
 ## Qué trae
+- **v1.4.1 (splash propio)**: pantalla de carga original Orange PSP
+  con naranja y zakponeck; ya no dice PPSSPP, Henrik, GPL ni la web
+  en el splash (esos créditos quedan solo en el menú Créditos).
 - **v1.4.0 (identidad propia)**: portada sin nombre/icono del creador
   del núcleo (naranja propia, versión Orange PSP), menú con
   distribución distinta (Extras primero, menú a la izquierda en

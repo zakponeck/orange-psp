@@ -132,7 +132,7 @@ public class OrangeExtrasActivity extends Activity {
         TextView sub = text("Extras · texturas HD · parches · logros · sync · multijugador", 15, Color.rgb(255,237,213));
         hero.addView(sub);
         hero.addView(text("Emulador PPSSPP (GPL-2.0 o posterior) de Henrik Rydgård y contribuidores. Sin juegos ni BIOS.", 13, Color.rgb(255,237,213)));
-        hero.addView(text("Orange PSP v1.4.0 · creado por zakponeck (vargvikernes05@gmail.com)", 13, Color.WHITE));
+        hero.addView(text("Orange PSP v1.4.1 · creado por zakponeck (vargvikernes05@gmail.com)", 13, Color.WHITE));
         root.addView(hero);
 
         root.addView(section("JUEGA"));

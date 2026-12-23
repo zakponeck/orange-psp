@@ -12,8 +12,8 @@ concurrency:
   group: orange-psp-${{ github.ref }}
   cancel-in-progress: false
 env:
-  VERSION_NAME: "1.4.0"
-  VERSION_CODE: "14000"
+  VERSION_NAME: "1.4.1"
+  VERSION_CODE: "14001"
 jobs:
   build:
     name: APK firmado (arm64-v8a, armeabi-v7a, x86_64)
@@ -75,13 +75,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > /tmp/notas.md <<'EOF'
-          Orange PSP v1.4.0, creado por zakponeck (vargvikernes05@gmail.com).
+          Orange PSP v1.4.1, creado por zakponeck (vargvikernes05@gmail.com).
 
           Emulador PSP para Android basado en PPSSPP de Henrik Rydgård y
           contribuidores, software libre GPL-2.0 o posterior. Código fuente
           completo en este repositorio. Sin juegos ni BIOS: usa tus copias
           (ISO/CSO/CHD/PBP).
 
+          - v1.4.1: pantalla de carga original Orange PSP con naranja y
+            zakponeck; sin PPSSPP/Henrik/GPL/web en el splash (créditos
+            del núcleo solo en el menú Créditos).
           - Biblioteca con carátulas, recientes y favoritos.
           - Controles táctiles movibles/redimensionables y mando Bluetooth/USB.
           - Estados guardados, cheats CWCheat y texturas HD.

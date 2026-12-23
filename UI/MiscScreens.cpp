@@ -498,38 +498,24 @@ void LogoScreen::DrawForeground(UIContext &dc) {
 		}
 	}
 
-	auto cr = GetI18NCategory(I18NCat::PSPCREDITS);
-	auto gr = GetI18NCategory(I18NCat::GRAPHICS);
-	char temp[256];
-
+	// Orange PSP: pantalla de carga propia. Los creditos del nucleo
+	// viven solo en el menu Creditos, no en el splash.
 	const float startY = bounds.centerY() - 70;
+	const uint32_t orangeColor = colorAlpha(0xFF7EDBFD /*ABGR naranja*/, alphaText);
 
-	// Manually formatting UTF-8 is fun.  \xXX doesn't work everywhere.
-	snprintf(temp, sizeof(temp), "%s Henrik Rydg%c%crd", cr->T_cstr("created", "Created by"), 0xC3, 0xA5);
-	if (System_GetPropertyBool(SYSPROP_APP_GOLD)) {
-		UI::DrawIconShine(dc, Bounds::FromCenter(bounds.centerX() - 125, startY, 60.0f), 0.7f, true);
-		dc.Draw()->DrawImage(ImageID("I_ICON_GOLD"), bounds.centerX() - 125, startY, 1.2f, 0xFFFFFFFF, ALIGN_CENTER);
-	} else {
-		dc.Draw()->DrawImage(ImageID("I_ICON"), bounds.centerX() - 125, startY, 1.2f, 0xFFFFFFFF, ALIGN_CENTER);
-	}
-	dc.Draw()->DrawImage(ImageID("I_LOGO"), bounds.centerX() + 45, startY, 1.5f, 0xFFFFFFFF, ALIGN_CENTER);
-	//dc.Draw()->DrawTextShadow(UBUNTU48, "PPSSPP", bounds.w / 2, bounds.h / 2 - 30, textColor, ALIGN_CENTER);
+	dc.Draw()->DrawImage(ImageID("I_ICON"), bounds.centerX() - 150, startY, 1.35f, 0xFFFFFFFF, ALIGN_CENTER);
+
+	dc.Flush();
+	dc.SetFontScale(1.8f, 1.8f);
+	dc.DrawText(dc.GetTheme().uiFontBig, "Orange PSP", bounds.centerX() + 45, startY, orangeColor, ALIGN_CENTER);
 	dc.SetFontScale(1.0f, 1.0f);
-	dc.DrawText(dc.GetTheme().uiFont, temp, bounds.centerX(), startY + 70, textColor, ALIGN_CENTER);
-	dc.DrawText(dc.GetTheme().uiFont, cr->T_cstr("license", "Free Software under GPL 2.0+"), bounds.centerX(), startY + 110, textColor, ALIGN_CENTER);
 
-	dc.DrawText(dc.GetTheme().uiFont, "www.ppsspp.org", bounds.centerX(), startY + 160, textColor, ALIGN_CENTER);
+	dc.DrawText(dc.GetTheme().uiFont, "zakponeck", bounds.centerX(), startY + 80, textColor, ALIGN_CENTER);
 
-#if !PPSSPP_PLATFORM(UWP) || defined(_DEBUG)
-	// Draw the graphics API, except on UWP where it's always D3D11
-	std::string apiName(gr->T(screenManager()->getDrawContext()->GetInfoString(InfoField::APINAME)));
-#ifdef _DEBUG
-	apiName += ", debug build ";
-	// Add some emoji for testing.
-	apiName += CodepointToUTF8(0x1F41B) + CodepointToUTF8(0x1F41C) + CodepointToUTF8(0x1F914);
-#endif
-	dc.DrawText(dc.GetTheme().uiFont, apiName, bounds.centerX(), startY + 200, textColor, ALIGN_CENTER);
-#endif
+	const int dots = 1 + ((int)(sinceStart_ * 2.0) % 3);
+	std::string loading = "Cargando";
+	loading.append(dots, '.');
+	dc.DrawText(dc.GetTheme().uiFont, loading, bounds.centerX(), startY + 125, orangeColor, ALIGN_CENTER);
 
 	dc.Flush();
 }
@@ -796,7 +782,7 @@ void CreditsScroller::Draw(UIContext &dc) {
 	// TODO: This is kinda ugly, done on every frame...
 	char temp[256];
 	const char *version = g_Config.sVersionOverride.empty() ? PPSSPP_GIT_VERSION : g_Config.sVersionOverride.c_str();
-	snprintf(temp, sizeof(temp), "Orange PSP v1.4.0"); (void)version;
+	snprintf(temp, sizeof(temp), "Orange PSP v1.4.1"); (void)version;
 	credits[0] = (const char *)temp;
 
 	dc.Begin();

@@ -345,7 +345,7 @@ public:
 		dc.Flush();
 		dc.DrawText(dc.GetTheme().uiFontBig, "Orange PSP", bounds_.x + iconImg->w + 10, bounds_.y + 2, 0xFF7EDBFD /*ABGR naranja*/, ALIGN_TOPLEFT);
 
-		std::string versionString = "v1.4.0 \xc2\xb7 zakponeck";  // Orange PSP: version propia, sin marca del nucleo en portada.
+		std::string versionString = "v1.4.1 \xc2\xb7 zakponeck";  // Orange PSP: version propia, sin marca del nucleo en portada.
 		// Strip the 'v' from the displayed version, and shorten the commit hash.
 		if (versionString.size() > 2) {
 			if (versionString[0] == 'v' && isdigit(versionString[1])) {
