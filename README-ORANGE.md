@@ -7,6 +7,12 @@ Rydgård y contribuidores, software libre bajo **GPL-2.0 o posterior**
 **No incluye juegos ni BIOS**: usa tus propias copias (ISO/CSO/CHD/PBP).
 
 ## Qué trae
+- **v1.4.2 (pulido)**: portada de Extras sin marca del núcleo
+  (créditos PPSSPP/Henrik solo en Créditos), versión real instalada
+  en Extras, trabajo pesado en un solo hilo (sin escaneos/ZIP
+  compitiendo, menos batería), Sender se apaga solo a los 10 min
+  sin uso, splash sin asignaciones por frame, Extras redimensionable
+  (pantalla dividida/plegable) e insets reforzados.
 - **v1.4.1 (splash propio)**: pantalla de carga original Orange PSP
   con naranja y zakponeck; ya no dice PPSSPP, Henrik, GPL ni la web
   en el splash (esos créditos quedan solo en el menú Créditos).

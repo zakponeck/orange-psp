@@ -47,6 +47,9 @@ import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
@@ -80,6 +83,15 @@ public class OrangeExtrasActivity extends Activity {
     private File pendingTextureZip;
     private File pendingPatch;
     private String cachedIp = "";
+    // Un solo hilo para el trabajo pesado (escaneos, ZIP, WebDAV):
+    // tocar dos botones ya no lanza dos escaneos compitiendo por
+    // CPU/bateria; se hacen en orden. Sender va aparte (acepta
+    // conexiones) y se apaga solo a los 10 min sin uso.
+    private final ExecutorService io = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "orange-extras-io");
+        t.setDaemon(true);
+        return t;
+    });
 
     // Píxeles independientes de densidad: la pantalla se ve igual de
     // grande en cualquier teléfono (antes todo iba en px crudos).
@@ -98,6 +110,8 @@ public class OrangeExtrasActivity extends Activity {
         scroll.setFillViewport(true);
         scroll.setSmoothScrollingEnabled(true);
         scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        scroll.setScrollbarFadingEnabled(true);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(18), dp(18), dp(18), dp(28));
@@ -131,8 +145,8 @@ public class OrangeExtrasActivity extends Activity {
         hero.addView(title);
         TextView sub = text("Extras · texturas HD · parches · logros · sync · multijugador", 15, Color.rgb(255,237,213));
         hero.addView(sub);
-        hero.addView(text("Emulador PPSSPP (GPL-2.0 o posterior) de Henrik Rydgård y contribuidores. Sin juegos ni BIOS.", 13, Color.rgb(255,237,213)));
-        hero.addView(text("Orange PSP v1.4.1 · creado por zakponeck (vargvikernes05@gmail.com)", 13, Color.WHITE));
+        hero.addView(text("Sin juegos ni BIOS: usa tus copias (ISO/CSO/CHD/PBP).", 13, Color.rgb(255,237,213)));
+        hero.addView(text("Orange PSP v" + appVersion() + " · creado por zakponeck (vargvikernes05@gmail.com)", 13, Color.WHITE));
         root.addView(hero);
 
         root.addView(section("JUEGA"));
@@ -159,8 +173,16 @@ public class OrangeExtrasActivity extends Activity {
         status = text("", 14, Color.rgb(255, 200, 140));
         root.addView(status);
         setContentView(scroll);
+        scroll.requestApplyInsets();
     }
 
+    private String appVersion() {
+        try {
+            String v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            if (v != null && !v.isEmpty()) return v;
+        } catch (Exception ignored) {}
+        return "1.4.2";
+    }
     private TextView section(String s) {
         TextView t = text(s, 13, Color.rgb(251, 146, 60));
         t.setTypeface(Typeface.DEFAULT_BOLD);
@@ -283,7 +305,7 @@ public class OrangeExtrasActivity extends Activity {
     // ---- Biblioteca: busca ISO/CSO/CHD/PBP en carpetas típicas ----
     private void library() {
         status.setText("Buscando juegos…");
-        new Thread(() -> {
+        io.execute(() -> {
             List<File> games = new ArrayList<>();
             Set<String> seen = new HashSet<>();
             File ext = Environment.getExternalStorageDirectory();
@@ -308,7 +330,7 @@ public class OrangeExtrasActivity extends Activity {
                 new AlertDialog.Builder(this).setTitle("🎮 Biblioteca Orange PSP")
                     .setItems(names, (d, which) -> launch(games.get(which))).show();
             });
-        }).start();
+        });
     }
     private void scan(File dir, List<File> out, Set<String> seen, int depth) {
         if (dir == null || depth < 0) return;
@@ -496,7 +518,7 @@ public class OrangeExtrasActivity extends Activity {
     }
     private void textures() {
         status.setText("Revisando packs de texturas…");
-        new Thread(() -> {
+        io.execute(() -> {
             Map<String, File> packs = texturePacks();
             List<String> ids = new ArrayList<>(packs.keySet());
             Collections.sort(ids);
@@ -528,7 +550,7 @@ public class OrangeExtrasActivity extends Activity {
                 else b.setItems(labels.toArray(new String[0]), (d, w) -> texturePackMenu(ids.get(w)));
                 b.show();
             });
-        }).start();
+        });
     }
     private void texturePackMenu(String gameId) {
         Boolean en = textureEnabled(gameId);
@@ -553,7 +575,7 @@ public class OrangeExtrasActivity extends Activity {
     }
     private void importTextureZip(Uri uri) {
         status.setText("Importando pack de texturas…");
-        new Thread(() -> {
+        io.execute(() -> {
             try {
                 File tmp = copyUriTo(uri, new File(getCacheDir(), "pack-texturas.zip"));
                 List<String> names = new ArrayList<>();
@@ -594,11 +616,11 @@ public class OrangeExtrasActivity extends Activity {
             } catch (Exception e) {
                 ui(() -> { status.setText(""); info("Texturas", "No se pudo importar: " + e.getMessage()); });
             }
-        }).start();
+        });
     }
     private void extractTextureZip(File zip, String gameIdOrNull) {
         status.setText("Instalando texturas…");
-        new Thread(() -> {
+        io.execute(() -> {
             try {
                 File destRoot = new File(pspRoot(), "TEXTURES");
                 if (gameIdOrNull != null) destRoot = new File(destRoot, gameIdOrNull);
@@ -612,7 +634,7 @@ public class OrangeExtrasActivity extends Activity {
             } catch (Exception e) {
                 ui(() -> { status.setText(""); info("Texturas", "Falló la instalación: " + e.getMessage()); });
             }
-        }).start();
+        });
     }
     private int unzipSafe(File zip, File destRoot) throws IOException {
         destRoot.mkdirs();
@@ -700,7 +722,7 @@ public class OrangeExtrasActivity extends Activity {
     }
     private void importPatch(Uri uri) {
         status.setText("Importando parche…");
-        new Thread(() -> {
+        io.execute(() -> {
             try {
                 String name = displayName(uri).replaceAll("[^A-Za-z0-9._-]", "_");
                 File dest = copyUriTo(uri, new File(patchesDir(), name));
@@ -708,13 +730,13 @@ public class OrangeExtrasActivity extends Activity {
             } catch (Exception e) {
                 ui(() -> { status.setText(""); info("Parches", "No se pudo importar: " + e.getMessage()); });
             }
-        }).start();
+        });
     }
     private void applyPendingPatch(Uri gameUri) {
         if (pendingPatch == null) { toast("Primero elige un parche IPS"); return; }
         File patch = pendingPatch;
         status.setText("Copiando tu juego y aplicando el parche… (puede tardar)");
-        new Thread(() -> {
+        io.execute(() -> {
             try {
                 String name = displayName(gameUri);
                 int dot = name.lastIndexOf('.');
@@ -736,7 +758,7 @@ public class OrangeExtrasActivity extends Activity {
             } catch (Exception e) {
                 ui(() -> { status.setText(""); info("Parches", "No se pudo aplicar: " + e.getMessage()); });
             }
-        }).start();
+        });
     }
     // IPS: cabecera PATCH, registros offset(3)+tamaño(2) [0=RLE: cuenta(2)+byte], fin EOF.
     private void applyIps(File patch, File target) throws IOException {
@@ -791,7 +813,7 @@ public class OrangeExtrasActivity extends Activity {
     }
     private void profile() {
         status.setText("Armando tu perfil…");
-        new Thread(() -> {
+        io.execute(() -> {
             int saves = countIn("SAVEDATA", true);
             int states = countIn("PPSSPP_STATE", false);
             int cheats = countIn("Cheats", false);
@@ -849,7 +871,7 @@ public class OrangeExtrasActivity extends Activity {
                     })
                     .setNegativeButton("Cerrar", null).show();
             });
-        }).start();
+        });
     }
 
     // ---- Respaldo / sync: ZIP, versiones locales y WebDAV ----
@@ -895,7 +917,7 @@ public class OrangeExtrasActivity extends Activity {
     }
     private void backup(boolean share) {
         status.setText("Creando respaldo…");
-        new Thread(() -> {
+        io.execute(() -> {
             try {
                 File zip = makeBackup();
                 File version = saveVersionedCopy(zip);
@@ -908,7 +930,7 @@ public class OrangeExtrasActivity extends Activity {
             } catch (Exception e) {
                 ui(() -> { status.setText(""); info("Respaldo", e.getMessage()); });
             }
-        }).start();
+        });
     }
     private void shareFile(File f, String title) {
         Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", f);
@@ -973,18 +995,18 @@ public class OrangeExtrasActivity extends Activity {
     }
     private void restoreFromUri(Uri uri) {
         status.setText("Preparando restauración…");
-        new Thread(() -> {
+        io.execute(() -> {
             try {
                 File tmp = copyUriTo(uri, new File(getCacheDir(), "restaurar.zip"));
                 ui(() -> confirmRestore(tmp));
             } catch (Exception e) {
                 ui(() -> { status.setText(""); info("Restaurar", e.getMessage()); });
             }
-        }).start();
+        });
     }
     private void restoreZip(File zip) {
         status.setText("Restaurando…");
-        new Thread(() -> {
+        io.execute(() -> {
             try {
                 int count = restoreZipNow(zip);
                 ui(() -> {
@@ -994,7 +1016,7 @@ public class OrangeExtrasActivity extends Activity {
             } catch (Exception e) {
                 ui(() -> { status.setText(""); info("Restaurar", "Falló: " + e.getMessage()); });
             }
-        }).start();
+        });
     }
     private int restoreZipNow(File zip) throws IOException {
         File root = pspRoot();
@@ -1045,7 +1067,7 @@ public class OrangeExtrasActivity extends Activity {
         prefs().edit().putString("webdav_url", base).putString("webdav_user", user).apply();
         String target = base + "orange-psp-respaldo.zip";
         status.setText(upload ? "Subiendo respaldo a WebDAV…" : "Bajando respaldo de WebDAV…");
-        new Thread(() -> {
+        io.execute(() -> {
             try {
                 String auth = "Basic " + Base64.encodeToString(
                     (user + ":" + pass).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
@@ -1081,7 +1103,7 @@ public class OrangeExtrasActivity extends Activity {
             } catch (Exception e) {
                 ui(() -> { status.setText(""); info("WebDAV", "Falló: " + e.getMessage()); });
             }
-        }).start();
+        });
     }
 
     // ---- Sender: servidor HTTP local con PIN en la ruta ----
@@ -1097,12 +1119,16 @@ public class OrangeExtrasActivity extends Activity {
                 File zip = makeBackup();
                 senderPin = String.valueOf(1000 + new Random().nextInt(9000));
                 senderServer = new ServerSocket(8765);
+                senderServer.setSoTimeout(10 * 60 * 1000); // se apaga solo sin uso
                 ui(() -> status.setText("📡 Sender activo. En el otro equipo abre:\nhttp://"
                     + localIp() + ":8765/" + senderPin + "/orange-psp-respaldo.zip"));
                 while (!senderServer.isClosed()) {
                     Socket s = senderServer.accept();
                     new Thread(() -> serve(s, zip)).start();
                 }
+            } catch (SocketTimeoutException idle) {
+                try { senderServer.close(); } catch (Exception ignored) {}
+                ui(() -> status.setText("📡 Sender se apagó solo tras 10 min sin uso (batería)."));
             } catch (Exception e) {
                 ui(() -> { status.setText(""); info("Sender", String.valueOf(e.getMessage())); });
             }
@@ -1146,6 +1172,7 @@ public class OrangeExtrasActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        io.shutdownNow();
         super.onDestroy();
         try { if (senderServer != null) senderServer.close(); } catch (Exception ignored) {}
     }

@@ -512,9 +512,8 @@ void LogoScreen::DrawForeground(UIContext &dc) {
 
 	dc.DrawText(dc.GetTheme().uiFont, "zakponeck", bounds.centerX(), startY + 80, textColor, ALIGN_CENTER);
 
-	const int dots = 1 + ((int)(sinceStart_ * 2.0) % 3);
-	std::string loading = "Cargando";
-	loading.append(dots, '.');
+	static const char *const loadingTexts[] = {"Cargando.", "Cargando..", "Cargando..."};
+	const char *loading = loadingTexts[(int)(sinceStart_ * 2.0) % 3];
 	dc.DrawText(dc.GetTheme().uiFont, loading, bounds.centerX(), startY + 125, orangeColor, ALIGN_CENTER);
 
 	dc.Flush();

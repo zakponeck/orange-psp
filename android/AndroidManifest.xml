@@ -109,6 +109,7 @@
             android:label="Orange Extras"
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density"
+            android:resizeableActivity="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ShortcutActivity"
