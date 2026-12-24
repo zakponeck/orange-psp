@@ -173,6 +173,12 @@ bool MultiTouchButton::Touch(const TouchInput &input) {
 	if (input.flags & TouchInputFlags::RELEASE_ALL) {
 		pointerDownMask_ = 0;
 		usedPointerMask = 0;
+		analogPointerMask = 0;
+		for (int i = 0; i < TOUCH_MAX_POINTERS; i++) {
+			if (primaryButton[i] == this) {
+				primaryButton[i] = nullptr;
+			}
+		}
 	}
 	return retval;
 }
@@ -390,6 +396,11 @@ bool PSPDpad::Touch(const TouchInput &input) {
 			usedPointerMask &= ~(1 << input.id);
 			ProcessTouch(input.x, input.y, false, false);
 		}
+	}
+	if (input.flags & TouchInputFlags::RELEASE_ALL) {
+		dragPointerId_ = -1;
+		usedPointerMask = 0;
+		ProcessTouch(bounds_.centerX(), bounds_.centerY(), false, false);
 	}
 	return retval;
 }
@@ -678,10 +689,10 @@ bool PSPCustomStick::Touch(const TouchInput &input) {
 		dragPointerId_ = -1;
 		centerX_ = bounds_.centerX();
 		centerY_ = bounds_.centerY();
-		posX_ = 0.0f;
-		posY_ = 0.0f;
 		usedPointerMask = 0;
 		analogPointerMask = 0;
+		// Soltar tambien botones/analogicos mapeados, no solo la posicion.
+		ProcessTouch(centerX_, centerY_, false);
 		return false;
 	}
 	if (input.flags & TouchInputFlags::DOWN) {
@@ -1207,19 +1218,39 @@ bool GestureGamepad::Touch(const TouchInput &input) {
 
 	const GestureControlConfig &zone = GetZone();
 
-	if (usedPointerMask & (1 << input.id)) {
-		if (input.id == dragPointerId_)
-			dragPointerId_ = -1;
-		return false;
-	}
-
+	// RELEASE_ALL va primero: si el puntero 0 estaba usado por un boton,
+	// la comprobacion de abajo lo ignoraria y el gesto quedaria pegado.
 	if (input.flags & TouchInputFlags::RELEASE_ALL) {
 		dragPointerId_ = -1;
+		deltaX_ = 0.0f;
+		deltaY_ = 0.0f;
 		if (analogStick_ != -1) {
 			__CtrlSetAnalogXY(analogStick_, 0, 0);
 			analogStick_ = -1;
 		}
+		if (haveDoubleTapped_) {
+			if (ValidGestureKeyConfig(zone.iDoubleTapGesture))
+				controlMapper_->PSPKey(DEVICE_ID_TOUCH, GestureKey::keyList[zone.iDoubleTapGesture - 1], KeyInputFlags::UP);
+			haveDoubleTapped_ = false;
+		}
+		// Soltar swipes que estuvieran pulsados.
+		auto releaseSwipe = [this](int config, bool &released) {
+			if (!released && ValidGestureKeyConfig(config)) {
+				controlMapper_->PSPKey(DEVICE_ID_TOUCH, GestureKey::keyList[config - 1], KeyInputFlags::UP);
+			}
+			released = true;
+		};
+		releaseSwipe(zone.iSwipeRight, swipeRightReleased_);
+		releaseSwipe(zone.iSwipeLeft, swipeLeftReleased_);
+		releaseSwipe(zone.iSwipeUp, swipeUpReleased_);
+		releaseSwipe(zone.iSwipeDown, swipeDownReleased_);
 		g_activeGesturePointers.clear();
+		return false;
+	}
+
+	if (usedPointerMask & (1 << input.id)) {
+		if (input.id == dragPointerId_)
+			dragPointerId_ = -1;
 		return false;
 	}
 

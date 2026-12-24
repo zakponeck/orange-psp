@@ -2328,8 +2328,14 @@ void Config::CheckForUpdate() {
 		return;
 	}
 
-	const char *gitVer = PPSSPP_GIT_VERSION;
-	Version installed(gitVer);
+	// Orange PSP: la actualizacion se compara contra la version Orange,
+	// no contra la del nucleo. Avisos heredados de otra app se limpian.
+	if (sUpgradeMessage == "New version of PPSSPP available!") {
+		sUpgradeMessage.clear();
+		sUpgradeVersion.clear();
+		sDismissedVersion.clear();
+	}
+	Version installed(ORANGE_PSP_VERSION);
 	Version upgrade(sUpgradeVersion);
 	const bool versionsValid = installed.IsValid() && upgrade.IsValid();
 
@@ -2347,8 +2353,8 @@ void Config::CheckForUpdate() {
 
 	const bool checkThisTime = iRunCount % UPDATE_CHECK_FREQ == 0;
 	if (checkThisTime) {
-		const char *versionUrl = "http://www.ppsspp.org/version.json";
-		const char *acceptMime = "application/json, text/*; q=0.9, */*; q=0.8";
+		const char *versionUrl = "https://api.github.com/repos/zakponeck/orange-psp/releases/latest";
+		const char *acceptMime = "application/vnd.github+json, application/json, */*; q=0.8";
 		g_DownloadManager.StartDownload(versionUrl, Path(), http::RequestFlags::Default, acceptMime, "version", [this](http::Request &download) { VersionJsonDownloadCompleted(download); });
 	}
 }
@@ -2373,19 +2379,21 @@ void Config::VersionJsonDownloadCompleted(http::Request &download) {
 	}
 
 	std::string version;
-	root.getString("version", &version);
+	// GitHub Releases usa tag_name (v1.4.5); version queda como respaldo.
+	if (!root.getString("tag_name", &version) || version.empty()) {
+		root.getString("version", &version);
+	}
 
 	#ifdef NEW_VERSION_OVERRIDE
 	version = NEW_VERSION_OVERRIDE;
 	#endif
 
-	const char *gitVer = PPSSPP_GIT_VERSION;
-	Version installed(gitVer);
+	Version installed(ORANGE_PSP_VERSION);
 	Version upgrade(version);
 	Version dismissed(g_Config.sDismissedVersion);
 
 	if (!installed.IsValid()) {
-		ERROR_LOG(Log::Config, "Version check: Local version string invalid. Build problems? %s", PPSSPP_GIT_VERSION);
+		ERROR_LOG(Log::Config, "Version check: Local Orange version string invalid: %s", ORANGE_PSP_VERSION);
 		return;
 	}
 	if (!upgrade.IsValid()) {
@@ -2402,7 +2410,7 @@ void Config::VersionJsonDownloadCompleted(http::Request &download) {
 	}
 
 	if (installed < upgrade && dismissed != upgrade) {
-		g_Config.sUpgradeMessage = "New version of PPSSPP available!";
+		g_Config.sUpgradeMessage = "Nueva version de Orange PSP disponible";
 		g_Config.sUpgradeVersion = upgrade.ToString();
 		g_Config.sDismissedVersion.clear();
 	}

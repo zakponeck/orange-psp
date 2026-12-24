@@ -15,6 +15,7 @@
 // Official git repository and contact information can be found at
 // https://github.com/hrydgard/ppsspp and http://www.ppsspp.org/.
 
+#include "Common/TimeUtil.h"
 #include "ppsspp_config.h"
 
 #include <algorithm>
@@ -36,6 +37,7 @@
 #include "Common/StringUtils.h"
 #include "Common/Data/Text/I18n.h"
 #include "Core/Screenshot.h"
+#include <ctime>
 #include "Core/ELF/ParamSFO.h"
 #include "Core/System.h"
 #include "Core/Core.h"
@@ -555,4 +557,63 @@ void TakeUserScreenshot(bool gameImage) {
 		}
 		// TODO: What to do about ScreenshotNotPossible?
 	});
+}
+
+// ---- Orange PSP: clip corto por fotogramas ----
+namespace {
+bool g_orangeBurstActive = false;
+int g_orangeBurstRemaining = 0;
+int g_orangeBurstIndex = 0;
+double g_orangeBurstInterval = 0.1;
+double g_orangeBurstNext = 0.0;
+Path g_orangeBurstDir;
+}  // namespace
+
+bool OrangeCaptureBurstStart(int seconds, int fps) {
+	if (seconds <= 0 || fps <= 0) {
+		return false;
+	}
+	Path base = GetSysDirectory(DIRECTORY_SCREENSHOT);
+	File::CreateDir(base);
+	const std::time_t now = std::time(nullptr);
+	char stamp[32] = {};
+	std::strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", std::localtime(&now));
+	g_orangeBurstDir = base / StringFromFormat("orange-capture-%s", stamp);
+	// Si ya existe (dos clips en el mismo segundo), sufijo numerico.
+	for (int suffix = 2; File::Exists(g_orangeBurstDir) && suffix < 100; suffix++) {
+		g_orangeBurstDir = base / StringFromFormat("orange-capture-%s-%d", stamp, suffix);
+	}
+	File::CreateDir(g_orangeBurstDir);
+	g_orangeBurstRemaining = seconds * fps;
+	g_orangeBurstIndex = 0;
+	g_orangeBurstInterval = 1.0 / fps;
+	g_orangeBurstNext = 0.0;
+	g_orangeBurstActive = true;
+	return true;
+}
+
+bool OrangeCaptureBurstActive() {
+	return g_orangeBurstActive;
+}
+
+void OrangeCaptureBurstFrame() {
+	if (!g_orangeBurstActive) {
+		return;
+	}
+	const double now = time_now_d();
+	if (now < g_orangeBurstNext) {
+		return;
+	}
+	g_orangeBurstNext = now + g_orangeBurstInterval;
+	const Path filename = g_orangeBurstDir / StringFromFormat("frame%03d.jpg", g_orangeBurstIndex);
+	g_orangeBurstIndex++;
+	g_orangeBurstRemaining--;
+	if (g_orangeBurstRemaining <= 0) {
+		g_orangeBurstActive = false;
+		g_OSD.Show(OSDType::MESSAGE_INFO, "Clip listo: conviertelo a GIF/MP4 en Orange Extras", 3.0f, "orange_capture");
+	}
+	// 480x272 (maxRes=1): ligero para telefonos modestos y suficiente
+	// para GIF/MP4 compartible. Solo imagen del juego, sin controles.
+	ScheduleScreenshot(filename, ScreenshotFormat::JPG, ScreenshotType::Display, 1,
+		[](ScreenshotResult) {});
 }

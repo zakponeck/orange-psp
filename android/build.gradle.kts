@@ -132,10 +132,10 @@ android {
 
 		minSdk = 21
 		targetSdk = 37
-		// Orange PSP: versión propia, subir en cada Release (el flujo de
-		// Actions activo pasa props de la v1.0.0; mandan estos valores).
-		versionCode = 14004
-		versionName = "1.4.4"
+		// Orange PSP: version propia. Subir en cada Release junto con
+		// ORANGE_PSP_VERSION (Core/Config.h) y el flujo de Actions.
+		versionCode = 14005
+		versionName = "1.4.5"
 	}
 	buildTypes {
 		getByName("debug") {

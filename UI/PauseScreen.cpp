@@ -788,6 +788,18 @@ void GamePauseScreen::CreateViews() {
 		});
 	});
 	resetChoice->SetEnabled(!bootPending_);
+	// Orange PSP: clip corto del juego para GIF/MP4 compartible en Extras.
+	Choice *clipChoice = mainGroup->Add(new Choice("Grabar clip 5 s (GIF/MP4 en Extras)", ImageID("I_DISPLAY")));
+	clipChoice->OnClick.Add([this](UI::EventParams &e) {
+		if (OrangeCaptureBurstStart(5, 10)) {
+			g_OSD.Show(OSDType::MESSAGE_INFO, "Grabando clip de 5 s...", 2.0f, "orange_capture");
+			FinishNextFrame(DR_BACK);  // volver al juego para capturar
+		} else {
+			g_OSD.Show(OSDType::MESSAGE_ERROR, "No se pudo iniciar el clip", 2.0f, "orange_capture");
+		}
+	});
+	// Sin buffer no se puede leer la imagen del juego en pausa.
+	clipChoice->SetEnabled(!bootPending_ && !g_Config.bSkipBufferEffects);
 	if (g_paramSFO.IsValid() && g_Config.HasGameConfig(g_paramSFO.GetDiscID())) {
 		mainGroup->Add(new Choice(pa->T("Game Settings"), ImageID("I_GEAR")))->OnClick.Handle(this, &GamePauseScreen::OnGameSettings);
 		auto pa = GetI18NCategory(I18NCat::PAUSE);

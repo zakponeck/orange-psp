@@ -345,7 +345,7 @@ public:
 		dc.Flush();
 		dc.DrawText(dc.GetTheme().uiFontBig, "Orange PSP", bounds_.x + iconImg->w + 10, bounds_.y + 2, 0xFF7EDBFD /*ABGR naranja*/, ALIGN_TOPLEFT);
 
-		std::string versionString = "v1.4.4 \xc2\xb7 zakponeck";  // Orange PSP: version propia, sin marca del nucleo en portada.
+		std::string versionString = std::string("v") + ORANGE_PSP_VERSION + " \xc2\xb7 zakponeck";  // Orange PSP: version propia, sin marca del nucleo en portada.
 		// Strip the 'v' from the displayed version, and shorten the commit hash.
 		if (versionString.size() > 2) {
 			if (versionString[0] == 'v' && isdigit(versionString[1])) {
@@ -378,8 +378,9 @@ public:
 		bool retval = UI::AnchorLayout::Touch(touch);
 		if (!portrait_ && (touch.flags & TouchInputFlags::DOWN) && bounds_.Contains(touch.x, touch.y) && touch.y >= bounds_.y2() - 20) {
 			auto di = GetI18NCategory(I18NCat::DIALOG);
-			System_CopyStringToClipboard("Orange PSP v1.4.4");
-			g_OSD.Show(OSDType::MESSAGE_INFO, ApplySafeSubstitutions(di->T("Copied to clipboard: %1"), "Orange PSP v1.4.4"), 0.0f, "copyToClip");
+			const std::string orangeVersion = std::string("Orange PSP v") + ORANGE_PSP_VERSION;
+			System_CopyStringToClipboard(orangeVersion);
+			g_OSD.Show(OSDType::MESSAGE_INFO, ApplySafeSubstitutions(di->T("Copied to clipboard: %1"), orangeVersion), 0.0f, "copyToClip");
 			return true;
 		}
 		return retval;
@@ -721,22 +722,19 @@ void MainScreen::OnAllowStorage(UI::EventParams &e) {
 
 // See Config::SupportsUpgradeCheck() if you add more platforms.
 void MainScreen::OnDownloadUpgrade(UI::EventParams &e) {
-#if PPSSPP_PLATFORM(ANDROID)
-	// Go to app store
-	if (System_GetPropertyBool(SYSPROP_APP_GOLD)) {
-		System_LaunchUrl(LaunchUrlType::BROWSER_URL, "market://details?id=org.ppsspp.ppssppgold");
-	} else {
-		System_LaunchUrl(LaunchUrlType::BROWSER_URL, "market://details?id=org.ppsspp.ppsspp");
+	// Orange PSP: descargar el APK de su propia Release de GitHub.
+	// Nunca mandar a la tienda de otra app.
+	std::string version = g_Config.sUpgradeVersion;
+	if (!version.empty() && version[0] == 'v') {
+		version = version.substr(1);
 	}
-#elif PPSSPP_PLATFORM(WINDOWS)
-	System_LaunchUrl(LaunchUrlType::BROWSER_URL, "https://www.ppsspp.org/download");
-#elif PPSSPP_PLATFORM(IOS_APP_STORE)
-	System_LaunchUrl(LaunchUrlType::BROWSER_URL, "itms-apps://itunes.apple.com/app/id6496972903");
-#else
-	// Go directly to ppsspp.org and let the user sort it out
-	// (for details and in case downloads doesn't have their platform.)
-	System_LaunchUrl(LaunchUrlType::BROWSER_URL, "https://www.ppsspp.org/");
-#endif
+	if (version.empty()) {
+		System_LaunchUrl(LaunchUrlType::BROWSER_URL, "https://github.com/zakponeck/orange-psp/releases/latest");
+		return;
+	}
+	const std::string url = "https://github.com/zakponeck/orange-psp/releases/download/v" + version +
+		"/Orange-PSP-v" + version + ".apk";
+	System_LaunchUrl(LaunchUrlType::BROWSER_URL, url);
 }
 
 void MainScreen::sendMessage(UIMessage message, const char *value) {

@@ -638,6 +638,23 @@ void EmuScreen::dialogFinished(const Screen *dialog, DialogResult result) {
 void EmuScreen::focusChanged(ScreenFocusChange focusChange) {
 	UIScreen::focusChanged(focusChange);
 
+	if (focusChange == ScreenFocusChange::FOCUS_LOST_TOP) {
+		// Orange PSP: si se abre pausa/otro menu con un dedo aun sobre un
+		// boton, el UP llegara a la pantalla de arriba y el control
+		// quedaria pegado al volver. Soltar todo al perder el foco.
+		if (root_) {
+			TouchInput release{};
+			release.x = -1.0f;
+			release.y = -1.0f;
+			release.id = 0;
+			release.buttons = 0;
+			release.flags = TouchInputFlags::RELEASE_ALL;
+			release.timestamp = time_now_d();
+			root_->Touch(release);
+		}
+		g_controlMapper.ReleaseAll();
+	}
+
 	std::string gameID = g_paramSFO.GetValueString("DISC_ID");
 	if (gameID.empty()) {
 		// startup or shutdown
@@ -1869,6 +1886,8 @@ void EmuScreen::darken() {
 
 void EmuScreen::HandleFlip() {
 	Achievements::FrameUpdate();
+	// Orange PSP: captura de clip corto para convertir a GIF/MP4 en Extras.
+	OrangeCaptureBurstFrame();
 
 	// This video dumping stuff is bad. Or at least completely broken with frameskip..
 #ifndef MOBILE_DEVICE

@@ -25,6 +25,10 @@
 #include "UI/AudioCommon.h"
 #include "UI/BackgroundAudio.h"
 #include "Core/HW/Display.h"
+#include "Core/System.h"
+
+// Definida en EmuScreen.cpp; sin incluir su cabecera para no crear ciclos.
+bool ShouldRunBehind();
 
 StereoResampler g_resampler;
 GranularMixer g_granular;
@@ -49,6 +53,13 @@ void NativeMix(int16_t *outStereo, int numFrames, int sampleRateHz, void *userda
 		g_granular.Mix(outStereo, numFrames, sampleRateHz, fpsEstimate);
 	} else {
 		g_resampler.Mix(outStereo, numFrames, false, sampleRateHz);
+	}
+	// Orange PSP: en el menu de pausa no se escucha la cola de audio del
+	// juego. Se drena el buffer mezclado arriba y se silencia antes de
+	// los efectos de interfaz. Si el juego corre detras de pausa (red
+	// adhoc u opcion del usuario), el audio continua normal.
+	if (GetUIState() == UISTATE_PAUSEMENU && !ShouldRunBehind()) {
+		memset(outStereo, 0, numFrames * 2 * sizeof(int16_t));
 	}
 	g_BackgroundAudio.SFX().Mix(outStereo, numFrames, sampleRateHz);
 

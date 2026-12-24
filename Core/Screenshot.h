@@ -67,3 +67,10 @@ bool Save8888RGBAScreenshot(std::vector<uint8_t> &bufferPNG, const u8 *bufferRGB
 // Can be called from any thread, but will run the screenshot code on the main thread.
 // gameImage takes just the game's image whatever the screenshot mode is, for when a menu covers the game.
 void TakeUserScreenshot(bool gameImage = false);
+
+// Orange PSP: captura corta de fotogramas del juego (sin controles) en
+// PSP/SCREENSHOT/orange-capture-<fecha>/ para convertirla a GIF/MP4 y
+// compartirla desde Orange Extras. No graba audio.
+bool OrangeCaptureBurstStart(int seconds, int fps);
+void OrangeCaptureBurstFrame();
+bool OrangeCaptureBurstActive();

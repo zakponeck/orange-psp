@@ -1,10 +1,8 @@
-# Orange PSP: compilador en GitHub Actions.
-# Sube VERSION_NAME/VERSION_CODE en cada versión nueva; si no, la
-# publicación reemplaza el APK de la Release con la misma versión.
 name: Compilar Orange PSP
 on:
   push:
-    branches: [main]
+    branches: [orange-main, main, master]
+    tags: ['v*']
   workflow_dispatch:
 permissions:
   contents: write
@@ -12,8 +10,8 @@ concurrency:
   group: orange-psp-${{ github.ref }}
   cancel-in-progress: false
 env:
-  VERSION_NAME: "1.4.2"
-  VERSION_CODE: "14002"
+  VERSION_NAME: "1.4.5"
+  VERSION_CODE: "14005"
 jobs:
   build:
     name: APK firmado (arm64-v8a, armeabi-v7a, x86_64)
@@ -27,7 +25,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: '17'
           cache: gradle
       - name: Restaurar llave de firma
         env:
@@ -48,10 +46,7 @@ jobs:
             -PRELEASE_STORE_FILE="$RUNNER_TEMP/orange-psp.p12" \
             -PRELEASE_STORE_PASSWORD="$ORANGE_PSP_KEYSTORE_PASSWORD" \
             -PRELEASE_KEY_ALIAS=orange-psp \
-            -PRELEASE_KEY_PASSWORD="$ORANGE_PSP_KEYSTORE_PASSWORD" \
-            -PANDROID_VERSION_CODE="$VERSION_CODE" \
-            -PANDROID_VERSION_NAME="$VERSION_NAME" \
-            -PORANGE_ABIS=armeabi-v7a,arm64-v8a,x86_64
+            -PRELEASE_KEY_PASSWORD="$ORANGE_PSP_KEYSTORE_PASSWORD"
       - name: Preparar y verificar APK
         run: |
           APK=$(find android/build/outputs/apk/normal/release -name '*.apk' | head -1)
@@ -60,9 +55,18 @@ jobs:
           cp "$APK" "Orange-PSP-v${VERSION_NAME}.apk"
           ls -lh "Orange-PSP-v${VERSION_NAME}.apk"
           unzip -l "Orange-PSP-v${VERSION_NAME}.apk" | grep -E 'lib/(arm64-v8a|armeabi-v7a|x86_64)/' | head -20
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            unzip -l "Orange-PSP-v${VERSION_NAME}.apk" | grep -q "lib/$abi/" || { echo "::error::Falta ABI $abi"; exit 1; }
+          done
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f 2>/dev/null | sort | tail -1)
-          if [ -n "$APKSIGNER" ]; then
-            "$APKSIGNER" verify --verbose --print-certs "Orange-PSP-v${VERSION_NAME}.apk"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "Orange-PSP-v${VERSION_NAME}.apk"
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f 2>/dev/null | sort | tail -1)
+          if [ -n "$AAPT" ]; then
+            "$AAPT" dump badging "Orange-PSP-v${VERSION_NAME}.apk" | head -5
+            "$AAPT" dump badging "Orange-PSP-v${VERSION_NAME}.apk" | grep -q "versionCode='$VERSION_CODE'"
+            "$AAPT" dump badging "Orange-PSP-v${VERSION_NAME}.apk" | grep -q "versionName='$VERSION_NAME'"
+            "$AAPT" dump badging "Orange-PSP-v${VERSION_NAME}.apk" | grep -q "name='com.zakponeck.orangepsp'"
           fi
       - uses: actions/upload-artifact@v4
         with:
@@ -71,42 +75,54 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Publicar Release
+        if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > /tmp/notas.md <<'EOF'
-          Orange PSP v1.4.2, creado por zakponeck (vargvikernes05@gmail.com).
+          Orange PSP v1.4.5, creado por zakponeck (vargvikernes05@gmail.com).
 
           Emulador PSP para Android basado en PPSSPP de Henrik Rydgård y
           contribuidores, software libre GPL-2.0 o posterior. Código fuente
           completo en este repositorio. Sin juegos ni BIOS: usa tus copias
           (ISO/CSO/CHD/PBP).
 
-          - v1.4.2 pulido: Extras sin marca del núcleo en portada
-            (créditos solo en Créditos), versión real instalada,
-            trabajo pesado en un hilo, Sender se apaga solo a los
-            10 min sin uso, splash más fluido, insets reforzados.
-          - v1.4.1: pantalla de carga original Orange PSP con naranja y
-            zakponeck; sin PPSSPP/Henrik/GPL/web en el splash (créditos
-            del núcleo solo en el menú Créditos).
-          - Biblioteca con carátulas, recientes y favoritos.
-          - Controles táctiles movibles/redimensionables y mando Bluetooth/USB.
-          - Estados guardados, cheats CWCheat y texturas HD.
-          - Orange Extras dentro de la app (un solo icono, botón en el menú
-            principal): biblioteca rápida, multijugador WiFi adhoc con sala e
-            invitación completa, texturas HD, parches IPS, perfil/logros,
-            respaldo ZIP, sincronización WebDAV y Sender WiFi con PIN.
-          - Pulido v1.3.1: Extras respeta insets (estado/navegación) y la
-            rotación sin recrearse, tamaños en dp para cualquier pantalla,
-            textos completos sin cortar, biblioteca más rápida sin
-            duplicados, diálogos seguros al salir y créditos/versión visibles.
-          - Un solo APK para arm64-v8a, armeabi-v7a y x86_64, firmado con la
-            llave propia de Orange PSP (instala encima de versiones futuras
-            con la misma firma).
+          Correcciones:
+          - Controles táctiles ya no quedan pegados al abrir pausa con un dedo
+            sobre un botón (botones, D-pad, sticks, gestos y mando se sueltan).
+          - En pausa ya no se escucha la cola de audio del juego; si corre
+            detrás de pausa por red/opción, el audio sigue normal.
+          - Respaldo, restauración, texturas, parches y descargas atómicos con
+            rollback y límites de ZIP: si algo falla a mitad, lo anterior no
+            se corrompe. El respaldo incluye ajustes por juego.
+          - Diálogos de Extras que caben al rotar/pantalla dividida, anti
+            doble-toque por botón, estado visible, confirmaciones al borrar.
+          - Actualización Orange real desde GitHub Releases (ya no manda a la
+            tienda de otra app) y permisos muertos retirados.
+
+          Nuevo en Extras:
+          - Portadas por lote (varias imágenes o ZIP por ID, una imagen para un
+            ID, generar portadas Orange y quitarlas).
+          - Buscar trucos en tus .ini y activarlos/desactivarlos sin abrir el
+            juego, con respaldo del archivo.
+          - Clip de 5 s desde el menú de pausa y conversión a GIF/MP4 para
+            compartir; presentaciones desde capturas recientes.
+          - Respaldo automático local programado con retención y WebDAV
+            automático opcional (clave cifrada con Android Keystore).
+          - Perfiles C75 por juego (Rendimiento/Equilibrado/Calidad) con
+            restauración del ajuste anterior.
+          - Colecciones de juegos, temas de Extras, estadísticas/logros
+            ampliados y compartir perfil.
+          - Sala multijugador con nombre guardado en la invitación. Contraseña
+            y espectador no se fingen: sin servidor/relay propio no son
+            viables en adhoc, y la app lo explica.
+
+          Un solo APK para arm64-v8a, armeabi-v7a y x86_64, firmado con la
+          llave propia de Orange PSP para instalar encima de v1.4.4.
           EOF
           if gh release view "v${VERSION_NAME}" >/dev/null 2>&1; then
             gh release upload "v${VERSION_NAME}" "Orange-PSP-v${VERSION_NAME}.apk" --clobber
-            gh release edit "v${VERSION_NAME}" --notes-file /tmp/notas.md
+            gh release edit "v${VERSION_NAME}" --title "Orange PSP v${VERSION_NAME}" --notes-file /tmp/notas.md
           else
             gh release create "v${VERSION_NAME}" "Orange-PSP-v${VERSION_NAME}.apk" \
               --title "Orange PSP v${VERSION_NAME}" --notes-file /tmp/notas.md

@@ -7,6 +7,15 @@ Rydgård y contribuidores, software libre bajo **GPL-2.0 o posterior**
 **No incluye juegos ni BIOS**: usa tus propias copias (ISO/CSO/CHD/PBP).
 
 ## Qué trae
+- **v1.4.5 (más Extras y correcciones)**: controles que no quedan
+  pegados al pausar, sin cola de audio en pausa, respaldo/restauración
+  atómicos con rollback, actualización Orange desde GitHub Releases,
+  permisos muertos fuera, y en Extras: portadas por lote, buscar/activar
+  trucos, clip de 5 s desde pausa convertido a GIF/MP4, respaldo
+  automático local/WebDAV opcional cifrado, perfiles C75 por juego,
+  colecciones, temas, estadísticas/logros ampliados y sala con nombre.
+  Contraseña/espectador de sala no se fingen: sin servidor/relay no son
+  viables en adhoc.
 - **v1.4.4 (reiniciar visible)**: botón **Reiniciar juego** siempre
   visible en el menú de pausa (vertical y horizontal), ya no escondido
   tras el botón «…». Pide confirmación siempre, en español claro: tu
@@ -44,10 +53,12 @@ Rydgård y contribuidores, software libre bajo **GPL-2.0 o posterior**
   sala y ves tu IP para compartirla; en Ajustes → Red activas WLAN/
   adhoc y el invitado escribe la IP del anfitrión. Internet con VPN
   (Tailscale) o reenvío de puertos; puede fallar con CGNAT.
-- **Orange Extras** (botón en el menú principal, una sola app/icono): biblioteca rápida, sala
-  multijugador con invitación completa (código + IP + pasos, unirse por
-  IP), respaldo ZIP de partidas/estados/cheats/texturas, Sender WiFi
-  con PIN, guía de cheats/estados y créditos.
+- **Orange Extras** (botón en el menú principal, una sola app/icono):
+  biblioteca rápida, colecciones, portadas por lote, sala multijugador
+  con nombre e invitación completa (código + IP + pasos, unirse por IP),
+  buscar/activar trucos, capturas y clips GIF/MP4, perfiles C75 por
+  juego, temas, respaldo ZIP atómico y automático, Sender WiFi con PIN,
+  actualización Orange y créditos.
 - **Texturas HD** (Extras): lista packs por juego, importa ZIP
   (con carpeta `<ID>/textures.ini` o textures.ini suelto pidiendo el ID)
   y activa/desactiva por juego escribiendo su config de PPSSPP
@@ -57,19 +68,19 @@ Rydgård y contribuidores, software libre bajo **GPL-2.0 o posterior**
   (esos no se aplican dentro de la app todavía; PPSSPP tampoco en vivo).
 - **Perfil y logros locales** (Extras): nivel/XP y logros derivados de
   tus archivos y acciones; RetroAchievements va aparte en Ajustes.
-- **Sincronización** (Extras): versiones de respaldo con fecha en el
-  teléfono, restaurar desde ZIP y subir/bajar el respaldo por WebDAV
-  (Nextcloud/ownCloud/Koofr…; manual, sin sync en segundo plano; la
-  clave WebDAV no se guarda).
+- **Sincronización** (Extras): versiones de respaldo con fecha y
+  retención, restauración atómica desde ZIP, WebDAV manual (la clave no
+  se guarda) y respaldo automático local con JobScheduler; WebDAV
+  automático solo si se activa, con clave cifrada por Android Keystore.
 - Arquitecturas: arm64-v8a, armeabi-v7a y x86_64 en un solo APK.
 
 ## Compilar en GitHub Actions
 El flujo activo está en `.github/workflows/build.yml` (copia en
-`docs/build.yml`): al subir a `main` compila con Gradle
-`assembleNormalRelease` firmado, sube el APK como artefacto y publica
-la Release. Secretos necesarios: `ORANGE_PSP_KEYSTORE_BASE64` y
-`ORANGE_PSP_KEYSTORE_PASSWORD`. En cada versión nueva sube
-`VERSION_NAME`/`VERSION_CODE` en el flujo.
+`docs/build.yml`): al subir a `orange-main` compila y verifica el APK;
+al subir una etiqueta `v*` publica la Release. Secretos necesarios:
+`ORANGE_PSP_KEYSTORE_BASE64` y `ORANGE_PSP_KEYSTORE_PASSWORD`. En cada
+versión nueva sube `VERSION_NAME`/`VERSION_CODE` del flujo junto con
+`versionName`/`versionCode` de Gradle y `ORANGE_PSP_VERSION`.
 
 Local: JDK 17, SDK/NDK que pide Gradle y
 `./gradlew :android:assembleNormalRelease -PRELEASE_STORE_FILE=... -PRELEASE_STORE_PASSWORD=... -PRELEASE_KEY_ALIAS=orange-psp -PRELEASE_KEY_PASSWORD=...`

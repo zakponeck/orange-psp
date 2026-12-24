@@ -31,6 +31,9 @@
 #include "Core/ConfigValues.h"
 
 extern const char *PPSSPP_GIT_VERSION;
+// Orange PSP: version propia visible y de actualizacion. Subir junto con
+// versionName/versionCode de Android en cada Release.
+constexpr const char *ORANGE_PSP_VERSION = "1.4.5";
 
 namespace http {
 	class Request;
