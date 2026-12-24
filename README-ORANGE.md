@@ -7,6 +7,7 @@ Rydgård y contribuidores, software libre bajo **GPL-2.0 o posterior**
 **No incluye juegos ni BIOS**: usa tus propias copias (ISO/CSO/CHD/PBP).
 
 ## Qué trae
+- **v1.4.6 (pulido)**: Sender WiFi ahora se puede apagar desde Extras (antes quedaba sirviendo el respaldo hasta salir o 10 min), PIN fijo por sesión, tope de 4 conexiones y ruta exacta; Buscar actualización con respuesta acotada. Créditos zakponeck + vargvikernes05@gmail.com. Sin juegos ni BIOS.
 - **v1.4.5 (más Extras y correcciones)**: controles que no quedan
   pegados al pausar, sin cola de audio en pausa, respaldo/restauración
   atómicos con rollback, actualización Orange desde GitHub Releases,

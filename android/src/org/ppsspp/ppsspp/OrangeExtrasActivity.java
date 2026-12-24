@@ -105,6 +105,8 @@ public class OrangeExtrasActivity extends Activity {
     private TextView status;
     private ScrollView mainScroll;
     private ServerSocket senderServer;
+    private final java.util.concurrent.atomic.AtomicInteger senderClients =
+            new java.util.concurrent.atomic.AtomicInteger(0);
     private File senderSnapshot;
     private String senderPin = "";
     private String roomCode = "";
@@ -250,7 +252,7 @@ public class OrangeExtrasActivity extends Activity {
             String v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
             if (v != null && !v.isEmpty()) return v;
         } catch (Exception ignored) {}
-        return "1.4.5";
+        return "1.4.6";
     }
     private TextView section(String s) {
         TextView t = text(s, 13, themeColor(3));
@@ -1598,8 +1600,18 @@ public class OrangeExtrasActivity extends Activity {
     // ---- Sender: servidor HTTP local con PIN, copia inmutable ----
     private void sender() {
         if (senderServer != null && !senderServer.isClosed()) {
-            info("Sender", "Ya está activo:\nhttp://" + localIp() + ":8765/" + senderPin
-                + "/orange-psp-respaldo.zip\n\nÁbrelo en el otro teléfono/PC del mismo WiFi.");
+            // Antes no había forma de apagarlo sin salir de Extras o
+            // esperar 10 min: quedaba sirviendo el respaldo en la red.
+            new Dlg().setTitle("📡 Sender activo")
+                .setMessage("http://" + localIp() + ":8765/" + senderPin
+                    + "/orange-psp-respaldo.zip\n\nÁbrelo en el otro "
+                    + "teléfono/PC del mismo WiFi.")
+                .setPositiveButton("Seguir activo", null)
+                .setNegativeButton("Apagar Sender", (d, w) -> {
+                    try { senderServer.close(); } catch (Exception ignored) {}
+                    senderPin = "";
+                    setStatus("📡 Sender apagado.");
+                }).show();
             return;
         }
         setStatus("Preparando Sender…");
@@ -1613,13 +1625,26 @@ public class OrangeExtrasActivity extends Activity {
                 senderServer = new ServerSocket(8765);
                 senderServer.setSoTimeout(10 * 60 * 1000);
                 File snapshot = senderSnapshot;
+                final String pin = senderPin;
                 ui(() -> setStatus("📡 Sender activo. En el otro equipo abre:\nhttp://"
                     + localIp() + ":8765/" + senderPin + "/orange-psp-respaldo.zip"));
                 Thread accept = new Thread(() -> {
                     try {
                         while (!senderServer.isClosed()) {
                             Socket s = senderServer.accept();
-                            new Thread(() -> serve(s, snapshot)).start();
+                            // Tope de conexiones: una ráfaga en la red no
+                            // crea cientos de hilos en el teléfono.
+                            if (senderClients.incrementAndGet() > 4) {
+                                senderClients.decrementAndGet();
+                                try { s.close(); } catch (Exception ignored) {}
+                                continue;
+                            }
+                            Thread client = new Thread(() -> {
+                                try { serve(s, snapshot, pin); }
+                                finally { senderClients.decrementAndGet(); }
+                            }, "orange-sender-client");
+                            client.setDaemon(true);
+                            client.start();
                         }
                     } catch (SocketTimeoutException idle) {
                         try { senderServer.close(); } catch (Exception ignored) {}
@@ -1633,7 +1658,7 @@ public class OrangeExtrasActivity extends Activity {
             }
         });
     }
-    private void serve(Socket s, File zip) {
+    private void serve(Socket s, File zip, String pin) {
         try {
             s.setSoTimeout(30000);
             byte[] req = new byte[4096];
@@ -1641,7 +1666,9 @@ public class OrangeExtrasActivity extends Activity {
             String line = n > 0 ? new String(req, 0, n, StandardCharsets.UTF_8) : "";
             String firstLine = line.split("\r?\n")[0].trim();
             OutputStream out = s.getOutputStream();
-            String expected = "GET /" + senderPin + "/orange-psp-respaldo.zip";
+            // PIN capturado al arrancar esta sesión (no el campo, que puede
+            // cambiar si se apaga y se crea otro Sender) y ruta exacta.
+            String expected = "GET /" + pin + "/orange-psp-respaldo.zip ";
             if (firstLine.startsWith(expected)) {
                 out.write(("HTTP/1.1 200 OK\r\nContent-Type: application/zip\r\nContent-Length: "
                     + zip.length() + "\r\nContent-Disposition: attachment; filename=orange-psp-respaldo.zip\r\n\r\n")
@@ -2643,7 +2670,11 @@ public class OrangeExtrasActivity extends Activity {
                 try (BufferedReader br = new BufferedReader(new InputStreamReader(
                         c.getInputStream(), StandardCharsets.UTF_8))) {
                     String line;
-                    while ((line = br.readLine()) != null) sb.append(line);
+                    while ((line = br.readLine()) != null) {
+                        if (sb.length() + line.length() > 1024 * 1024)
+                            throw new IOException("respuesta demasiado grande");
+                        sb.append(line);
+                    }
                 }
                 c.disconnect();
                 JSONObject json = new JSONObject(sb.toString());
