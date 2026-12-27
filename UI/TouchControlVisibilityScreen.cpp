@@ -59,9 +59,9 @@ void TouchControlVisibilityScreen::CreateContextMenu(UI::ViewGroup *parent) {
 
 	Choice *toggleAll = parent->Add(new Choice(di->T("Toggle All")));
 	toggleAll->OnClick.Add([this](UI::EventParams &e) {
-		// TODO: Is this a meaningful operation to support?
-		// Shows them all, unless they all are already. Pause is left alone where it can't be hidden.
-		const bool lockedPause = !System_GetPropertyBool(SYSPROP_HAS_BACK_BUTTON);
+		// Shows them all, unless they all are already.
+		// Orange PSP: el boton de pausa/menu nunca se oculta.
+		const bool lockedPause = true;
 		bool allShown = true;
 		for (const auto &toggle : toggles_) {
 			if (!(lockedPause && toggle.key == "Pause") && !*toggle.show) {
@@ -144,8 +144,10 @@ void TouchControlVisibilityScreen::CreateDialogViews(UI::ViewGroup *parent) {
 			choice = new CheckBoxChoice(mc->T(toggle.key), checkbox, new LinearLayoutParams(1.0f));
 		}
 
-		// Cannot hide the back button if the system doesn't have a built-in one.
-		if (toggle.key == "Pause" && !System_GetPropertyBool(SYSPROP_HAS_BACK_BUTTON)) {
+		// Orange PSP: pausa/menu siempre visible, es la puerta al menu
+		// (Reiniciar juego, estados, Extras) y a mostrar los demas botones.
+		if (toggle.key == "Pause") {
+			*toggle.show = true;
 			checkbox->SetEnabled(false);
 			choice->SetEnabled(false);
 		}

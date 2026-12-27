@@ -105,6 +105,8 @@ public class OrangeExtrasActivity extends Activity {
     private TextView status;
     private ScrollView mainScroll;
     private ServerSocket senderServer;
+    private volatile boolean senderStarting = false;
+    private long lastLaunchAt = 0;
     private final java.util.concurrent.atomic.AtomicInteger senderClients =
             new java.util.concurrent.atomic.AtomicInteger(0);
     private File senderSnapshot;
@@ -177,10 +179,16 @@ public class OrangeExtrasActivity extends Activity {
         // barra de navegación (gestos o 3 botones), en vertical u
         // horizontal. La rotación no recrea la pantalla (manifest).
         scroll.setOnApplyWindowInsetsListener((v, insets) -> {
-            root.setPadding(dp(18) + insets.getSystemWindowInsetLeft(),
-                dp(18) + insets.getSystemWindowInsetTop(),
-                dp(18) + insets.getSystemWindowInsetRight(),
-                dp(28) + insets.getSystemWindowInsetBottom());
+            int l = insets.getSystemWindowInsetLeft(), t = insets.getSystemWindowInsetTop(),
+                r = insets.getSystemWindowInsetRight(), bt = insets.getSystemWindowInsetBottom();
+            if (android.os.Build.VERSION.SDK_INT >= 28 && insets.getDisplayCutout() != null) {
+                android.view.DisplayCutout cut = insets.getDisplayCutout();
+                l = Math.max(l, cut.getSafeInsetLeft());
+                t = Math.max(t, cut.getSafeInsetTop());
+                r = Math.max(r, cut.getSafeInsetRight());
+                bt = Math.max(bt, cut.getSafeInsetBottom());
+            }
+            root.setPadding(dp(18) + l, dp(18) + t, dp(18) + r, dp(28) + bt);
             return insets;
         });
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
@@ -235,6 +243,7 @@ public class OrangeExtrasActivity extends Activity {
         root.addView(button("⏰  Respaldo automático · local y WebDAV", v -> autoBackupMenu()));
         root.addView(button("🔄  Sincronización · WebDAV y versiones", v -> syncMenu()));
         root.addView(button("📡  Sender: enviar respaldo por WiFi", v -> sender()));
+        root.addView(button("🧹  Liberar espacio · caché y temporales", v -> freeSpace()));
         root.addView(section("ORANGE PSP"));
         root.addView(button("🌈  Tema de Extras", v -> themes()));
         root.addView(button("⬆  Buscar actualización Orange PSP", v -> checkUpdate()));
@@ -252,7 +261,7 @@ public class OrangeExtrasActivity extends Activity {
             String v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
             if (v != null && !v.isEmpty()) return v;
         } catch (Exception ignored) {}
-        return "1.4.6";
+        return "1.4.7";
     }
     private TextView section(String s) {
         TextView t = text(s, 13, themeColor(3));
@@ -356,6 +365,12 @@ public class OrangeExtrasActivity extends Activity {
         Dlg setNeutralButton(String t, DialogInterface.OnClickListener l) { neu = t; neuL = l; return this; }
         void show() {
             if (isFinishing() || isDestroyed()) return;
+            // Un solo diálogo a la vez: tocar dos opciones seguidas (o que
+            // un trabajo en fondo termine mientras abres otro menú) ya no
+            // apila diálogos; el nuevo reemplaza al anterior.
+            for (DlgRef ref : new ArrayList<>(openDialogs)) {
+                if (ref.dialog.isShowing()) ref.dialog.dismiss();
+            }
             Dialog dlg = new Dialog(OrangeExtrasActivity.this);
             dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
             LinearLayout box = new LinearLayout(OrangeExtrasActivity.this);
@@ -590,6 +605,9 @@ public class OrangeExtrasActivity extends Activity {
             }).show();
     }
     private void launch(File game) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - lastLaunchAt < 900) return; // doble toque: un solo arranque
+        lastLaunchAt = now;
         Intent i = new Intent(Intent.ACTION_VIEW);
         i.setClassName(this, "org.ppsspp.ppsspp.PpssppActivity");
         try {
@@ -1597,6 +1615,64 @@ public class OrangeExtrasActivity extends Activity {
         });
     }
 
+    // ---- Liberar espacio: solo caché y temporales propios ----
+    // Los juegos ISO/CSO/CHD/PBP/ZIP se leen en su sitio, sin copiarlos a
+    // los datos de la app. Esto borra únicamente la caché de Extras
+    // (ZIP de texturas/portadas/restauración ya usados, clips GIF/MP4
+    // temporales) y archivos .tmp- olvidados; nunca juegos, partidas,
+    // estados ni versiones de respaldo.
+    private void freeSpace() {
+        setStatus("Midiendo caché y temporales…");
+        io.execute(() -> {
+            long[] cache = dirStats(getCacheDir());
+            long[] versions = dirStats(versionsDir());
+            long tmpBytes = 0; int tmpCount = 0;
+            File[] appFiles = appFilesDir().listFiles();
+            if (appFiles != null) for (File f : appFiles) {
+                if (f.isFile() && f.getName().contains(".tmp-")) {
+                    tmpCount++; tmpBytes += f.length();
+                }
+            }
+            final long cacheBytes = cache[1], versionBytes = versions[1];
+            final long tmpB = tmpBytes; final int tmpC = tmpCount;
+            ui(() -> {
+                setStatus("");
+                new Dlg().setTitle("🧹 Liberar espacio")
+                    .setMessage("Tus juegos se leen desde tu archivo original "
+                        + "(ISO/CSO/CHD/PBP/ZIP), sin duplicarlos en los datos "
+                        + "de Orange PSP.\n\n"
+                        + "Caché de Extras: " + human(cacheBytes)
+                        + "\nTemporales olvidados: " + tmpC + " · " + human(tmpB)
+                        + "\nVersiones de respaldo (no se borran aquí): "
+                        + human(versionBytes)
+                        + "\n\n«Liberar» borra solo caché y temporales. No se "
+                        + "tocan juegos, partidas, estados, texturas ni respaldos.")
+                    .setPositiveButton("🧹 Liberar caché y temporales", (d, w) -> {
+                        io.execute(() -> {
+                            long freed = 0;
+                            File[] cached = getCacheDir().listFiles();
+                            if (cached != null) for (File f : cached) {
+                                long size = f.isDirectory() ? dirStats(f)[1] : f.length();
+                                OrangeBackup.deleteTree(f);
+                                if (!f.exists()) freed += size;
+                            }
+                            File[] files = appFilesDir().listFiles();
+                            if (files != null) for (File f : files) {
+                                if (f.isFile() && f.getName().contains(".tmp-")) {
+                                    long len = f.length();
+                                    if (f.delete()) freed += len;
+                                }
+                            }
+                            final long freedF = freed;
+                            ui(() -> setStatus("🧹 Liberado: " + human(freedF)
+                                + " (caché y temporales)"));
+                        });
+                    })
+                    .setNegativeButton("Cancelar", null).show();
+            });
+        });
+    }
+
     // ---- Sender: servidor HTTP local con PIN, copia inmutable ----
     private void sender() {
         if (senderServer != null && !senderServer.isClosed()) {
@@ -1614,6 +1690,8 @@ public class OrangeExtrasActivity extends Activity {
                 }).show();
             return;
         }
+        if (senderStarting) { toast("Sender ya se está preparando…"); return; }
+        senderStarting = true;
         setStatus("Preparando Sender…");
         io.execute(() -> {
             try {
@@ -1626,6 +1704,7 @@ public class OrangeExtrasActivity extends Activity {
                 senderServer.setSoTimeout(10 * 60 * 1000);
                 File snapshot = senderSnapshot;
                 final String pin = senderPin;
+                senderStarting = false;
                 ui(() -> setStatus("📡 Sender activo. En el otro equipo abre:\nhttp://"
                     + localIp() + ":8765/" + senderPin + "/orange-psp-respaldo.zip"));
                 Thread accept = new Thread(() -> {
@@ -1654,6 +1733,7 @@ public class OrangeExtrasActivity extends Activity {
                 accept.setDaemon(true);
                 accept.start();
             } catch (Exception e) {
+                senderStarting = false;
                 ui(() -> { setStatus(""); info("Sender", String.valueOf(e.getMessage())); });
             }
         });

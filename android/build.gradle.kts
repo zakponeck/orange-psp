@@ -134,8 +134,8 @@ android {
 		targetSdk = 37
 		// Orange PSP: version propia. Subir en cada Release junto con
 		// ORANGE_PSP_VERSION (Core/Config.h) y el flujo de Actions.
-		versionCode = 14006
-		versionName = "1.4.6"
+		versionCode = 14007
+		versionName = "1.4.7"
 	}
 	buildTypes {
 		getByName("debug") {

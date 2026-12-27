@@ -875,16 +875,16 @@ void InitPadLayout(TouchControlConfig *config, DeviceOrientation orientation, fl
 	float Pause_button_center_X = halfW;
 	float Pause_button_center_Y = 36.0f;
 
-	if (!System_GetPropertyBool(SYSPROP_HAS_BACK_BUTTON)) {
-		// Make really sure the pause button will be visible. Setting to -1 ensures reinit.
-		if (config->touchPauseKey.x < 0.0f || config->touchPauseKey.x > 1.0f) {
-			config->touchPauseKey.x = -1;
-		}
-		if (config->touchPauseKey.y < 0.0f || config->touchPauseKey.y > 1.0f) {
-			config->touchPauseKey.y = -1;
-		}
-		config->touchPauseKey.show = true;
+	// Orange PSP: el boton de pausa/menu nunca se oculta, aunque una
+	// config anterior o por juego lo trajera apagado. Setting to -1
+	// ensures reinit if it ended up off-screen.
+	if (config->touchPauseKey.x < 0.0f || config->touchPauseKey.x > 1.0f) {
+		config->touchPauseKey.x = -1;
 	}
+	if (config->touchPauseKey.y < 0.0f || config->touchPauseKey.y > 1.0f) {
+		config->touchPauseKey.y = -1;
+	}
+	config->touchPauseKey.show = true;
 
 	initTouchPos(&config->touchPauseKey, Pause_button_center_X, Pause_button_center_Y, 0.8f);
 
