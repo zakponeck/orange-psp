@@ -245,6 +245,14 @@ public class OrangeExtrasActivity extends Activity {
         root.addView(button("📡  Sender: enviar respaldo por WiFi", v -> sender()));
         root.addView(button("🧹  Liberar espacio · caché y temporales", v -> freeSpace()));
         root.addView(section("ORANGE PSP"));
+        root.addView(button("🆕  Novedades de esta versión", v -> info("Novedades",
+            "Orange PSP v" + appVersion() + " (pulido): buscar trucos ahora ignora "
+            + "acentos y acepta varias palabras (ej. «dinero infinito» encuentra "
+            + "«Dinero Infinito» aunque lo escribas sin acentos). Todo lo demás "
+            + "sigue igual: un solo diálogo a la vez, pausa siempre visible con "
+            + "Reiniciar juego, Liberar espacio y juegos leídos en su sitio sin "
+            + "duplicar. Multijugador adhoc por código/IP, sin venderlo como "
+            + "Wi-Fi real. Sin juegos ni BIOS.")));
         root.addView(button("🌈  Tema de Extras", v -> themes()));
         root.addView(button("⬆  Buscar actualización Orange PSP", v -> checkUpdate()));
         root.addView(button("ℹ  Créditos y licencia", v -> info("Créditos",
@@ -261,7 +269,7 @@ public class OrangeExtrasActivity extends Activity {
             String v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
             if (v != null && !v.isEmpty()) return v;
         } catch (Exception ignored) {}
-        return "1.4.7";
+        return "1.4.8";
     }
     private TextView section(String s) {
         TextView t = text(s, 13, themeColor(3));
@@ -2022,11 +2030,26 @@ public class OrangeExtrasActivity extends Activity {
             .setPositiveButton("Buscar", (d, w) -> cheatSearch(e.getText().toString().trim()))
             .setNegativeButton("Cancelar", null).show();
     }
+    // Búsqueda sin acentos y por palabras: «dinero infinito» encuentra
+    // «Dinero Infinito» y también trucos cuyo nombre/ID contenga ambas.
+    private static String normalizeSearch(String s) {
+        if (s == null) return "";
+        String n = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD);
+        return n.replaceAll("\\p{M}+", "").toLowerCase(Locale.US).trim();
+    }
+    private static boolean matchesSearch(String normalizedQuery, String haystack) {
+        if (normalizedQuery.isEmpty()) return true;
+        String h = normalizeSearch(haystack);
+        for (String word : normalizedQuery.split("\\s+")) {
+            if (!word.isEmpty() && !h.contains(word)) return false;
+        }
+        return true;
+    }
     private void cheatSearch(String query) {
         setStatus("Buscando trucos…");
         io.execute(() -> {
             List<CheatHit> hits = new ArrayList<>();
-            String q = query.toLowerCase(Locale.US);
+            String q = normalizeSearch(query);
             Set<String> seenFiles = new HashSet<>();
             for (File root : dataRoots()) {
                 File[] files = new File(root, "Cheats").listFiles(
@@ -2042,8 +2065,7 @@ public class OrangeExtrasActivity extends Activity {
                             String t = line.trim();
                             if (t.startsWith("_C0") || t.startsWith("_C1")) {
                                 String name = t.length() > 3 ? t.substring(3).trim() : "(sin nombre)";
-                                if (q.isEmpty() || name.toLowerCase(Locale.US).contains(q)
-                                        || f.getName().toLowerCase(Locale.US).contains(q)) {
+                                if (matchesSearch(q, name + " " + f.getName())) {
                                     CheatHit hit = new CheatHit();
                                     hit.file = f;
                                     hit.lineIndex = idx;

@@ -7,6 +7,7 @@ Rydgård y contribuidores, software libre bajo **GPL-2.0 o posterior**
 **No incluye juegos ni BIOS**: usa tus propias copias (ISO/CSO/CHD/PBP).
 
 ## Qué trae
+- **v1.4.8 (pulido)**: buscar trucos en Extras ahora ignora acentos y acepta varias palabras, y nuevo botón **Novedades de esta versión** en Extras. Créditos zakponeck + vargvikernes05@gmail.com, núcleo PPSSPP GPL-2.0+. Sin juegos ni BIOS.
 - **v1.4.7 (pulido)**: un solo diálogo a la vez en Extras (doble toque ya no apila menús), Sender ya no puede arrancar dos veces mientras se prepara, botón de pausa/menú siempre visible (ocultar botón por botón sin perder el menú; Reiniciar juego sigue visible en pausa con confirmación), nuevo **Liberar espacio** en Extras (caché y temporales; los juegos se leen en su sitio sin duplicar), insets con corte de pantalla en horizontal y doble toque en un juego ya no lo abre dos veces. Multijugador sigue siendo adhoc por código/IP, sin venderlo como Wi-Fi real. Créditos zakponeck + vargvikernes05@gmail.com, núcleo PPSSPP GPL-2.0+. Sin juegos ni BIOS.
 - **v1.4.6 (pulido)**: Sender WiFi ahora se puede apagar desde Extras (antes quedaba sirviendo el respaldo hasta salir o 10 min), PIN fijo por sesión, tope de 4 conexiones y ruta exacta; Buscar actualización con respuesta acotada. Créditos zakponeck + vargvikernes05@gmail.com. Sin juegos ni BIOS.
 - **v1.4.5 (más Extras y correcciones)**: controles que no quedan
